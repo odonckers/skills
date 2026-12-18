@@ -2,17 +2,25 @@
 // Lists every Markdown page in a docs folder, with the facts an IA audit
 // starts from, and flags the problems a script can find on its own.
 //
-//   node inventory.mjs <docs-dir> [--format md|json]
+//   node inventory.mjs <docs-dir> [--format md|json] [--status <phrase>]...
+//
+// A page is a spec when its front matter says `type: spec`, it declares the
+// BCP 14 keywords, or it sits in a spec/ or specs/ folder (an index page
+// there routes, so it is not a spec). Pass each of the project's own status
+// phrases ("Not yet available") with --status.
 
 import { readdir, readFile } from "node:fs/promises";
-import { dirname, join, normalize, relative, resolve } from "node:path";
+import { dirname, join, normalize, relative, resolve, sep } from "node:path";
 
 const PAGE = /\.mdx?$/;
+const toPosix = (path) => path.split(sep).join("/");
 const VAGUE_TITLES = new Set(["overview", "misc", "miscellaneous", "advanced", "more", "other", "general", "notes"]);
 const KEYWORD = /\b(MUST NOT|MUST|SHALL NOT|SHALL|SHOULD NOT|SHOULD|RECOMMENDED|MAY|OPTIONAL|REQUIRED)\b/;
 const DECLARES_KEYWORDS = /BCP ?14|RFC ?2119|RFC ?8174/;
 const LOWERCASE_MUST = /\b(must|must not|shall)\b/;
 const STATUS_NOTE = /not (yet )?(built|implemented|shipped)|coming (soon|next|in)|milestone \d|isn't built|is not built|planned for|still being written/i;
+const SPEC_DIR = /(^|\/)specs?\//;
+const escape = (phrase) => phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const LINK = /\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 
 async function walk(dir) {
@@ -51,7 +59,10 @@ function internalLinks(body, fromFile, root) {
   return links;
 }
 
-export async function inventory(docsDir) {
+export async function inventory(docsDir, { status = [] } = {}) {
+  const statusNote = status.length
+    ? new RegExp(`${STATUS_NOTE.source}|${status.map(escape).join("|")}`, "i")
+    : STATUS_NOTE;
   const root = resolve(docsDir);
   const files = (await walk(root)).sort();
   const known = new Set(files);
@@ -62,7 +73,9 @@ export async function inventory(docsDir) {
     const prose = withoutCode(body);
     const title = data.title ?? body.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? "";
     const declares = DECLARES_KEYWORDS.test(prose);
-    const isSpec = data.type === "spec" || declares;
+    const path = toPosix(relative(root, file));
+    const inSpecDir = SPEC_DIR.test(path) && !/(^|\/)index\.mdx?$/.test(path);
+    const isSpec = data.type === "spec" || declares || inSpecDir;
     const links = internalLinks(body, file, root);
     const flags = [];
     if (!title) flags.push("no-title");
@@ -70,7 +83,7 @@ export async function inventory(docsDir) {
     if (!isSpec && KEYWORD.test(prose)) flags.push("uppercase-keywords-outside-spec");
     if (isSpec && !declares) flags.push("spec-without-keyword-declaration");
     if (declares && LOWERCASE_MUST.test(prose)) flags.push("lowercase-must-in-spec");
-    if (STATUS_NOTE.test(prose)) flags.push("status-note");
+    if (statusNote.test(prose)) flags.push("status-note");
     for (const link of links) {
       if (PAGE.test(link) && !known.has(link)) flags.push(`broken-link:${relative(root, link)}`);
     }
@@ -105,14 +118,16 @@ function toMarkdown({ pages, missingIndex }) {
 }
 
 async function main(argv) {
+  const status = [];
+  for (let at = argv.indexOf("--status"); at !== -1; at = argv.indexOf("--status")) status.push(argv.splice(at, 2)[1]);
   const at = argv.indexOf("--format");
   const format = at === -1 ? "md" : argv[at + 1];
   const dir = argv.find((arg, i) => !arg.startsWith("--") && (at === -1 || i !== at + 1));
   if (!dir || !["md", "json"].includes(format)) {
-    console.error("usage: inventory.mjs <docs-dir> [--format md|json]");
+    console.error("usage: inventory.mjs <docs-dir> [--format md|json] [--status <phrase>]...");
     return 2;
   }
-  const result = await inventory(dir);
+  const result = await inventory(dir, { status });
   console.log(format === "json" ? JSON.stringify(result, null, 2) : toMarkdown(result));
   return 0;
 }
