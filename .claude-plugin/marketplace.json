@@ -1,0 +1,12 @@
+{
+  "name": "odonckers-skills",
+  "description": "Owen Donckers' agent skills: know-how for Claude Code and other agents.",
+  "owner": { "name": "Owen Donckers", "url": "https://github.com/odonckers" },
+  "plugins": [
+    {
+      "name": "docs",
+      "source": "./plugins/docs",
+      "description": "information-architecture: decide where docs go and what kind of page each one is."
+    }
+  ]
+}
