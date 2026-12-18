@@ -63,3 +63,9 @@ The rules in this skill come from these sources, read in December 2026. Most are
 - [Rosenfeld & Morville](https://www.computerworld.com/article/1683218/organizing-web-sites-and-intranets.html)
 - [Baker](https://blog.adobe.com/en/publish/2013/10/10/7-principles-for-designing-help-topics-in-the-age-of-the-web)
 - [Diátaxis](https://diataxis.fr/how-to-use-diataxis/)
+- [Mermaid](https://mermaid.js.org/intro/)
+- [GitHub: Creating diagrams](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams)
+- [OOUX, A List Apart](https://alistapart.com/article/ooux-a-foundation-for-interaction-design/)
+- [Mark Baker, Every Page is Page One](https://everypageispageone.com/the-book/)
+
+Some rules come from the maintainer's review of the first run of this skill (the botd.sh restructure, December 2026), not from a published source: one home per object, a section for builders, project material kept in the repository, and screenshots for review. They are house rules; weigh them against a project's own conventions.

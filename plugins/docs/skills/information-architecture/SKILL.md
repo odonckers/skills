@@ -19,6 +19,8 @@ Keep three kinds of docs apart, and link them both ways.
 
 A project with no open protocols has only tracks 1 and 3.
 
+When others build on the protocols (their own client, server or plugin), they are a second audience with their own path: a page that routes by what they build, a tutorial that builds a minimal one, how-tos, and the specs. Keep that path in its own section ("Build on X") so the landing page has two doors: use it, or build on it.
+
 ## Classify every page
 
 Ask two questions of a page, or of one section of it:
@@ -45,10 +47,12 @@ Each page may be someone's first page. Most readers land from search or a link.
 
 - **One subject, one type, one level of detail.** A second concept gets its own page.
 - **Set context at the top.** The title and first paragraph say what this is and who it's for, without the page before it.
-- **Name pages by the reader's words.** How-to: imperative verb. Concept: the reader's noun. Reference: the exact name of the thing. Spec: protocol name and version. Never a bare "Overview", "Misc", "Advanced", "More", or an internal crate or module name.
+- **Name pages by the reader's words.** How-to: imperative verb. Concept: the reader's noun. Reference: the exact name of the thing. Spec: protocol name and version. Never a bare "Overview", "Misc", "Advanced", "More", or an internal crate, module or binary name ("Bot memory", not "botmemd").
 - **Link richly.** Link the first use of every defined term. End with what to read next. Link text matches the target's title.
+- **Each object has one home.** Find the domain's objects (a provider, a bot, a task, a config file) and give each one page. Variants of an object are sections of that page, not pages of their own: "Use your Claude plan" is the Claude section of one Providers page that compares every provider. Things the reader sets in one file (keys, colors) are sections of that file's reference. Order a section's pages by the object they act on.
 - **Each fact has one home.** Requirements live in the spec. Dated choices live in decision records. The mental model lives in explanation. Steps live in how-tos. Elsewhere, at most two sentences and a link. Never copy steps, tables, defaults or normative text.
-- **Status has one source.** If parts aren't built, keep one status table and one badge style. Unbuilt features go in a marked Planned area, not among working how-tos.
+- **Status has one source.** If parts aren't built, keep one status table and one badge style ("> **Planned for milestone 4.**" plus a link to the table). Unbuilt features go in a marked Planned area, not among working how-tos.
+- **Draw shapes, list facts.** Use a diagram where the reader needs a shape: how parts relate, a lifecycle, a sequence of calls, layers. Write it as text (Mermaid) so it diffs and renders on GitHub; never an image of a flow. See [references/diagrams.md](references/diagrams.md).
 
 ## Specs
 
@@ -71,28 +75,35 @@ The "why" has three homes:
 2. **Inline design note** in a spec, a few sentences, marked non-normative.
 3. **Explanation page** that sums up the current why across many decisions and links to the records and spec sections behind each claim. A project's "why" or manifesto page is this type.
 
-Owner notes, open questions and "decisions for the maintainer" are not user docs. Move them to decision records or contributor docs.
+Owner notes, open questions and "decisions for the maintainer" are not user docs. A list of small choices becomes an issue each, or one tracking issue; a single costly choice becomes a decision record.
+
+## Project material lives in the repository
+
+Roadmap, status, plans for unbuilt features, brand notes and contributing are for contributors and the maintainer, who read them where they work. Keep them as files in the repository (`ROADMAP.md` with a Status section, `plans/`, `BRAND.md`, `CONTRIBUTING.md`) and link to them from the docs site instead of building pages for them. The site then holds only what users and builders need. Redirect old site URLs to the files on the forge.
 
 ## Navigation
 
-- **Four to six top-level sections, sorted by page type**, is the norm for a single product: for example Get started, Guides, Concepts, Reference, Specifications, Project. Don't mix audience, topic and task at one level.
+- **Four to six top-level sections, sorted by page type**, is the norm for a single product: for example Get started, Guides, Concepts, Reference, and Build on X with the specifications under it. Don't mix audience, topic and task at one level.
 - **Action first.** Get started opens with a tutorial or quickstart, not an essay. Route evaluators to the why page from the landing page instead.
 - **The landing page routes.** One line on what this is, then a few entries by reader: evaluate, get started, look something up, implement the protocol, contribute.
-- **Every group with children has a real index page** that gives each child a one-line description.
-- **At most three levels deep.** Look again when a group passes seven to ten items. These are rules of thumb, not research findings.
+- **Every group with children has a real index page** that gives each child a one-line description. A short top-level section read in order (Get started's three pages) may go without.
+- **At most three levels deep.** Look again when a group passes seven to ten items. Depth wins over grouping: specs under a builder section are listed flat rather than nesting a fourth level. These are rules of thumb, not research findings.
+- **A command tool may need no Guides section.** When each task is one command, a single Commands reference, one heading per command with what it does and an example, serves better than a how-to per task. Keep how-tos only for work that spans several commands.
+- **Section names are the maintainer's call.** Propose one, say why, and show the built sidebar.
 
 See [references/navigation.md](references/navigation.md).
 
 ## How to run it
 
-1. **Inventory.** Run `node scripts/inventory.mjs <docs-dir>` from this skill's folder. It lists every page with title, words, links in and out, orphans, keyword use and status notes. Add a column for each page's type and reader by reading it.
+1. **Inventory.** List the project's own status phrases first ("Not yet available"), then run `node scripts/inventory.mjs <docs-dir> --status "<phrase>"` from this skill's folder. It lists every page with title, words, links in and out, orphans, keyword use, status notes, and specs with no keyword line. Add a column for each page's type, reader and object by reading it.
 2. **Reader questions.** List the questions real readers ask, from issues, discussions and chats. Ten good ones beat fifty guesses. Say when you had to infer them.
 3. **Paper tree test.** For each question, write the click path through the sidebar. Flag questions with no path, two plausible paths, or more than three clicks.
-4. **Plan moves, ordered by trust restored.** Stale or contradictory status first, then terms and the concept model, then reading order, then specs, then missing pages. Each move ships alone.
-5. **Make one move.** Split, move or merge; leave a one-line link where content left; give each resulting page a context opening. Update the nav and redirects in the same change.
-6. **Check.** Run the inventory again: no new orphans, no uppercase keywords outside specs, no section without an index page.
+4. **Plan moves, ordered by trust restored.** Stale or contradictory status first, then terms and the concept model, then reading order, then specs, then missing pages. Each move is its own commit; one pull request for a first restructure is fine when the moves share nav edits.
+5. **Make one move.** Split, move or merge; leave a one-line link where content left; give each resulting page a context opening. Move pages with `node scripts/move.mjs <docs-dir> <from>=<to> --repo <repo>`: it rewrites links to and from them, and `docs/...` mentions across the repository, and prints the redirects. Add those to the site's config and the nav in the same commit. After a retitle, search for the old title as link text and update it.
+6. **Check.** Run the inventory again: no new orphans, no uppercase keywords outside specs, no section without an index page. Build the site with its strict checks, if it has them.
+7. **Show it.** Send the maintainer screenshots of the built landing page and sidebar, and of one page from each section. They judge structure by looking at it, not by reading a list of moves.
 
-When the maintainer has to choose (a top-level section name, moving a page people link to, cutting a page), propose and give the reason. Moving or splitting is cheap to undo; deleting is not.
+When the maintainer has to choose (a section name, moving a page people link to, cutting a page), propose and give the reason. Moving or splitting is cheap to undo; deleting is not.
 
 ## Anti-patterns
 
@@ -104,6 +115,8 @@ When the maintainer has to choose (a top-level section name, moving a page peopl
 - Normative rules mixed with UI advice or rationale; lowercase "must" in a spec.
 - An accepted proposal that reads like the current spec.
 - Plans and unbuilt features sitting among working how-tos.
+- A page per variant of one object (one page per provider plan, a keys page beside the config page).
+- Roadmap, plans and brand pages on the user docs site.
 - A section label with no page behind it.
 - A big-bang restructure into empty folders.
 
