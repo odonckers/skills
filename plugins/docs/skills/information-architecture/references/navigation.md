@@ -9,6 +9,8 @@ Readers follow the link that best predicts what they want, and leave when the tr
 - A summary must add to the title, not repeat it.
 - One word per idea across nav, titles and body. If two words exist, pick one and list the other as retired in the glossary.
 - A nav section name must not collide with a product concept (a "Workflows" section beside a `workflow` config key).
+- Keep one grammar per level. Section labels: one noun each. Task pages: verb and object, same verb form throughout ("Install botd", "Set up your bots", "Work with bots", not "Install", "Setting up", "Working with bots"). Other pages: noun phrases. Sibling specs share a prefix when they belong together ("Wire protocol", "Wire framing", "Wire frames").
+- A section's label and its root page's title are the same words.
 
 ## Structure
 
@@ -22,18 +24,18 @@ A common shape for a program with open protocols:
 
 | Section | Holds |
 |---|---|
-| Get started | Install, a tutorial, a quickstart |
+| Basics | Install, a tutorial, a quickstart, how to work with it day to day |
 | Guides | How-tos, by task |
-| Concepts | The concepts page, the why page, explanation |
+| Architecture (or Concepts) | The concepts page, the why page, explanation |
 | Reference | CLI, configuration, files, implementation limits |
-| Build on X | Who builds what, a tutorial that builds a minimal client, how-tos, and Specifications: each protocol, versioned |
+| Protocols | Who builds what, a tutorial that builds a minimal client, how-tos, then each protocol's spec, versioned, listed flat |
 
 Roadmap, status, plans, brand and contributing stay as files in the repository, linked from the landing page and the footer. See "Project material lives in the repository" in SKILL.md.
 
 ## Pages that route
 
 - **Landing page**: one line on what this is, then entries by reader (evaluate, start, look up, implement, contribute), then status. It routes; it doesn't teach.
-- **Section index**: every group with children has one, except a short top-level section read in order. Give each child a one-line description so the reader can choose without opening it.
+- **Section index**: every group with children has one, titled the same as the group. Give each child a one-line description so the reader can choose without opening it.
 - **End of page**: a short "Next" list of two to five links. Keep it separate from "Related".
 - **Breadcrumbs**: show the place in the hierarchy, not the reader's path. Link only to real pages.
 
@@ -46,5 +48,5 @@ Most open-source tools have these readers. Check each has a front door and a pat
 | Evaluator | Is this for me? Why does it exist? | Why page, concepts page |
 | New user | How do I start? | Tutorial |
 | Operator | How do I run, upgrade, back up, fix it? | How-tos, troubleshooting, reference |
-| Builder | How do I build a client, server or plugin on this? | The Build on X section, then its specs |
+| Builder | How do I build a client, server or plugin on this? | The Protocols section, then its specs |
 | Contributor | How is it built? Why this way? | Architecture page, then CONTRIBUTING.md and decision records in the repository |

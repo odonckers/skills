@@ -59,3 +59,13 @@ test("a dry run reports and changes nothing", async () => {
   assert.equal(await read(dir, "docs/index.md"), before);
   assert.ok(await exists(dir, "docs/spec/wire.md"));
 });
+
+test("leaves dot folders in the repository alone", async () => {
+  const dir = await repo();
+  const { mkdir } = await import("node:fs/promises");
+  await mkdir(join(dir, ".cache"));
+  await writeFile(join(dir, ".cache/manifest.json"), '"docs/spec/wire.md"');
+  const { mentions } = await move(join(dir, "docs"), [["spec/wire.md", "specs/wire.md"]], { repo: dir });
+  assert.deepEqual(mentions, ["README.md"]);
+  assert.equal(await read(dir, ".cache/manifest.json"), '"docs/spec/wire.md"');
+});

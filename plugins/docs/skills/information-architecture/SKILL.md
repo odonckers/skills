@@ -19,7 +19,7 @@ Keep three kinds of docs apart, and link them both ways.
 
 A project with no open protocols has only tracks 1 and 3.
 
-When others build on the protocols (their own client, server or plugin), they are a second audience with their own path: a page that routes by what they build, a tutorial that builds a minimal one, how-tos, and the specs. Keep that path in its own section ("Build on X") so the landing page has two doors: use it, or build on it.
+When others build on the protocols (their own client, server or plugin), they are a second audience with their own path: a page that routes by what they build, a tutorial that builds a minimal one, how-tos, and the specs. Keep that path in its own section ("Protocols") so the landing page has two doors: use it, or build on it.
 
 ## Classify every page
 
@@ -83,13 +83,14 @@ Roadmap, status, plans for unbuilt features, brand notes and contributing are fo
 
 ## Navigation
 
-- **Four to six top-level sections, sorted by page type**, is the norm for a single product: for example Get started, Guides, Concepts, Reference, and Build on X with the specifications under it. Don't mix audience, topic and task at one level.
-- **Action first.** Get started opens with a tutorial or quickstart, not an essay. Route evaluators to the why page from the landing page instead.
+- **Four to six top-level sections, sorted by page type**, is the norm for a single product: for example Basics, Architecture, Reference, and Protocols with the specifications listed in it. Don't mix audience, topic and task at one level.
+- **Action first.** The first section opens with a tutorial or quickstart, not an essay. Route evaluators to the why page from the landing page instead.
 - **The landing page routes.** One line on what this is, then a few entries by reader: evaluate, get started, look something up, implement the protocol, contribute.
-- **Every group with children has a real index page** that gives each child a one-line description. A short top-level section read in order (Get started's three pages) may go without.
+- **Every group with children has a real index page** with the group's own title, that gives each child a one-line description.
 - **At most three levels deep.** Look again when a group passes seven to ten items. Depth wins over grouping: specs under a builder section are listed flat rather than nesting a fourth level. These are rules of thumb, not research findings.
 - **A command tool may need no Guides section.** When each task is one command, a single Commands reference, one heading per command with what it does and an example, serves better than a how-to per task. Keep how-tos only for work that spans several commands.
-- **Section names are the maintainer's call.** Propose one, say why, and show the built sidebar.
+- **One naming pattern, everywhere.** Name every top-level section with one noun (Basics, Architecture, Reference, Protocols), in reading order, and open each with a root page of the same title. Title a page that does a task with a verb and its object ("Install botd"), and every other page with a noun ("Commands"). Mixing "Get started" with "Architecture", or "Install" with "Hand your first task to a bot", reads as no plan. Check the whole sidebar as one list before you ship.
+- **Section names are the maintainer's call.** Propose one pattern, say why, and show the built sidebar.
 
 See [references/navigation.md](references/navigation.md).
 
