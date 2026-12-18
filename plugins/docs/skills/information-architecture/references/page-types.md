@@ -1,6 +1,6 @@
 # Page types
 
-Templates for each type. Front matter should name the type, so a check can find pages that drift from it:
+Templates for each type. Front matter can name the type, so a check can find pages that drift from it:
 
 ```yaml
 ---
@@ -9,6 +9,8 @@ description: Replace a node's keys without dropping its sessions.
 type: how-to   # tutorial | how-to | reference | explanation | spec | decision | troubleshooting | glossary
 ---
 ```
+
+Strict site generators reject unknown front matter keys and fail the build. Register `type` in the generator's schema first (Blume: `frontmatter.extend`; Starlight: the docs collection schema), or leave it out and keep the type in the audit table instead.
 
 ## Tutorial
 
@@ -45,7 +47,7 @@ For understanding, away from the keyboard.
 
 - Title: the reader's noun or "About X" ("How memory works", "Why a daemon").
 - Open with the problem or question.
-- Build the model in layers; a diagram helps. Show what breaks without each piece.
+- Build the model in layers; a diagram helps (see [diagrams.md](diagrams.md)). Show what breaks without each piece.
 - Name alternatives and why they lost. Link to the decision records.
 - No steps, no tables of options, no uppercase MUST.
 

@@ -43,3 +43,14 @@ test("the command line takes the folder with or without --format", async () => {
     assert.match(out, /spec\/wire\.md/);
   }
 });
+
+test("a page in a spec folder is a spec, and one with no keyword line is flagged", () => {
+  assert.ok(page("spec/framing.md").flags.includes("spec-without-keyword-declaration"));
+  assert.ok(!page("guides/sync.md").flags.includes("spec-without-keyword-declaration"));
+});
+
+test("finds the project's own status phrases when given", async () => {
+  assert.ok(!page("guides/sync.md").flags.includes("status-note"));
+  const custom = await inventory(docs, { status: ["Partly available."] });
+  assert.ok(custom.pages.find((p) => p.path === "guides/sync.md").flags.includes("status-note"));
+});
