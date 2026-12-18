@@ -102,6 +102,7 @@ export async function move(docsDir, moves, { repo, dryRun = false } = {}) {
     pairs.sort((a, b) => b[0].length - a[0].length);
     for (const file of await walk(repoRoot)) {
       if (file.startsWith(root + sep)) continue;
+      if (relative(repoRoot, file).split(sep).some((part) => part.startsWith("."))) continue;
       const buffer = await readFile(file);
       if (buffer.length > 1_000_000 || buffer.includes(0)) continue;
       const text = buffer.toString("utf8");

@@ -31,7 +31,7 @@ Each finding gets a path and a short quote.
 - **Spec hygiene**: lowercase "must" in specs, missing keyword declaration, UI advice in wire rules, specs with no version or changelog, a protocol nested under another protocol.
 - **Wrong reader**: owner notes, open questions, contributor material or plans in user pages. Roadmap, status, plans and brand pages on the docs site belong in the repository.
 - **No builder path**: open protocols, but no page that helps someone build a client or server before they reach the specs.
-- **Nav**: orphans, groups without index pages, labels that are internal names, mixed schemes at one level, explanation before action in Get started.
+- **Nav**: orphans, groups without index pages, labels that are internal names, mixed schemes at one level, explanation before action in the first section, section labels and page titles in more than one grammar.
 
 ## 3. Reader questions and paper tree test
 
@@ -43,7 +43,7 @@ Write moves, not a rewrite. Order them by trust restored:
 
 1. Fix wrong or contradictory status.
 2. One concepts page and a glossary; settle terms.
-3. Reading order: action first in Get started; route evaluators to the why page.
+3. Reading order: action first in the first section; route evaluators to the why page.
 4. Specs on their own track with one keyword convention.
 5. Move owner and contributor material out of user docs: small choices to issues, project material to repository files.
 6. Add missing pages, smallest gap first.
