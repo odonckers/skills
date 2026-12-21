@@ -13,4 +13,4 @@ This repository holds agent skills, grouped into Claude Code plugins under `plug
 
 ## Marketplace
 
-Edit `catalog.json` and run `node scripts/catalog.mjs --write` to generate both clients' manifests. Keep the Claude Code and Codex plugin lists and versions in sync. Use the release procedure in README.md for version changes.
+Edit `catalog.json` and run `node scripts/catalog.mjs --write` to generate both clients' manifests. Keep the Claude Code and Codex plugin lists and versions in sync. Leave version bumps to the automatic release workflow. Work from `main` and treat `stable` as generated output.

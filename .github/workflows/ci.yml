@@ -3,8 +3,6 @@ name: CI
 on:
   workflow_call:
   pull_request:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
@@ -20,8 +18,9 @@ jobs:
       - run: node scripts/catalog.mjs
       - run: npx --yes @0xff-ai/ael@0.2.0 check
       - name: Install client CLIs
-        run: npm install --global @openai/codex@0.179.0 @anthropic-ai/claude-code@2.1.354
+        run: npm install --global @openai/codex@0.179.0 @anthropic-ai/claude-code@2.1.354 git-cliff@2.14.2
       - run: claude plugin validate .
       - run: node --test test/*.test.mjs
         env:
           TEST_SKILLS_CLIENTS: '1'
+          TEST_RELEASE: '1'

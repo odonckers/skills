@@ -34,9 +34,9 @@ esac
     const file = runtime === 'claude' ? 'hooks.json' : 'codex-hooks.json'
     const { hooks } = JSON.parse(readFileSync(join(root, 'hooks', file)))
     const { command } = hooks.SessionStart[0].hooks[0]
-    function run(data, env = {}) {
+    function run(data, env = {}, payload = {}) {
       return execFileSync('/bin/sh', ['-c', command], {
-        input: '{"hook_event_name":"SessionStart"}',
+        input: JSON.stringify({ hook_event_name: 'SessionStart', ...payload }),
         encoding: 'utf8',
         env: {
           PATH: dir + ':' + process.env.PATH,
@@ -52,6 +52,7 @@ esac
     for (const word of ['rex-orchestrator', 'session:hub', 'window:own', block, 'pstack', 'Active', 'Blocked', 'Done']) {
       assert.ok(context.includes(word), context)
     }
+    assert.equal(run(session, {}, { padding: 'x'.repeat(1024 * 1024) }), context)
     assert.doesNotMatch(context, /window:other/)
     for (const label of ['skills', 'Orchestrators', 'orchestrators-2']) {
       assert.equal(run({ ...session, label }), '')
