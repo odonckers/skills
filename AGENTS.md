@@ -10,3 +10,7 @@ This repository holds agent skills, grouped into Claude Code plugins under `plug
 - Scripts use Node.js 22 or later, standard library only. No `package.json`, no dependencies. Every script has a test in `test/`, and `node --test test/*.test.mjs` must pass.
 - A new plugin gets an entry in `.claude-plugin/marketplace.json` and a row in the README table.
 - Commits and pull request titles: lowercase Conventional Commits. Don't edit CHANGELOG.md.
+
+## Marketplace
+
+Edit `catalog.json` and run `node scripts/catalog.mjs --write` to generate both clients' manifests. Keep the Claude Code and Codex plugin lists and versions in sync. Use the release procedure in README.md for version changes.

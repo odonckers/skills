@@ -1,0 +1,11 @@
+{
+  "name": "docs",
+  "description": "Plan, audit and restructure documentation with the information-architecture skill.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Owen Donckers",
+    "url": "https://github.com/odonckers"
+  },
+  "homepage": "https://github.com/odonckers/skills",
+  "skills": "./skills/"
+}
