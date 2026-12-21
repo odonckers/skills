@@ -11,7 +11,14 @@
 
 ## Install or update
 
-With Node.js 22 or later, run this from the repository root.
+For the latest tested release, clone the `stable` branch. Use Node.js 22 or later.
+
+```sh
+git clone --branch stable https://github.com/odonckers/skills.git
+cd skills
+```
+
+Run the installer from the repository root.
 
 ```sh
 node scripts/install.mjs
@@ -19,17 +26,17 @@ node scripts/install.mjs
 
 The installer detects `codex` and `claude` on your PATH, registers this checkout and installs both plugins for your user. To select one plugin, run `node scripts/install.mjs rex-workflow` or `node scripts/install.mjs docs`. Restart your client and review any new hooks.
 
-Keep the checkout in place. To update from a clean copy of `main`, run `git pull --ff-only && node scripts/install.mjs`. Restart each client after updates. Use a fresh test profile to verify unpublished edits to the same version.
+Keep the checkout in place. To update from a clean copy of `stable`, run `git pull --ff-only && node scripts/install.mjs`. Restart each client after updates. Use a fresh test profile to verify unpublished edits to the same version.
 
 ### Install directly from GitHub
 
 Choose either the checkout above or a GitHub marketplace for each client. The installer stops before making changes if another source already owns the marketplace name.
 
 ```sh
-claude plugin marketplace add odonckers/skills
+claude plugin marketplace add odonckers/skills#stable
 claude plugin install rex-workflow@odonckers-skills
 
-codex plugin marketplace add odonckers/skills
+codex plugin marketplace add odonckers/skills --ref stable
 codex plugin add rex-workflow@odonckers-skills
 ```
 
@@ -47,7 +54,7 @@ The hook checks the live session on startup and resume. It stays quiet outside `
 
 ## Maintain the marketplace
 
-Edit [catalog.json](catalog.json) for the marketplace identity, shared version and plugin descriptions. Keep each skill in `plugins/<plugin>/skills/<skill>/SKILL.md`. Run `node scripts/catalog.mjs --write` and include both generated marketplaces and plugin manifests in the same pull request.
+Work on a branch from `main`. Edit [catalog.json](catalog.json) for the marketplace identity and plugin descriptions. Leave the version alone. The release workflow sets it on `stable`. Keep each skill in `plugins/<plugin>/skills/<skill>/SKILL.md`. Run `node scripts/catalog.mjs --write` and include both generated marketplaces and plugin manifests in the same pull request.
 
 ```sh
 node scripts/catalog.mjs
@@ -56,16 +63,14 @@ node --test test/*.test.mjs
 
 CI also runs `ael check`, validates the Claude marketplace and runs the tests with `TEST_SKILLS_CLIENTS=1`. That mode needs both CLIs. It exercises installation, repeat installation and upgrades in temporary client profiles.
 
-## Prepare a release
+## Automatic releases
 
-Both clients and all plugins share one version. Start a release branch from current `main` with full Git history. After the feature pull requests merge, calculate the next version from Conventional Commits and regenerate the manifests.
+Every push to `main` starts [Release](https://github.com/odonckers/skills/actions/workflows/release.yml). Both CI and conventions must pass. Only the publish job has write access. It skips superseded revisions.
 
-```sh
-git fetch origin --tags
-tag=$(npx --yes git-cliff@2.14.2 --bumped-version) && node scripts/catalog.mjs --write "$tag"
-git diff
-```
+The first release is `v1.0.0`. git-cliff reads Conventional Commits since the previous release. Breaking changes bump the major version, features bump the minor version and other changes bump the patch version.
 
-The first release is `v1.0.0`. After that, breaking changes bump the major version, features bump the minor version and fixes bump the patch version. Submit the generated changes in a pull request titled `chore: prepare vX.Y.Z`. Skip that pull request if the files already carry the calculated version.
+The workflow generates versioned manifests for both clients, validates them and pushes the `stable` branch and version tag together. Each release commit keeps the tested `main` commit as its first parent and the previous release as its second parent when one exists. The workflow publishes the notes on GitHub. It never writes to `main`.
 
-After approval and merge, run **Actions → Release** on `main` and enter the exact tag. The workflow reruns CI, checks the version against Git history, generates release notes with git-cliff and publishes a GitHub Release at the verified commit. If `main` changes or the tag exists, it stops. The release workflow never pushes to `main`.
+If publication fails, rerun **Release** on `main`. It checks the existing tag and completes a missing GitHub Release without bumping the same revision twice.
+
+To exercise the release process locally, install git-cliff 2.14.2 and run `TEST_RELEASE=1 node --test test/release.test.mjs`. The test uses a temporary Git remote and a stand-in for the GitHub CLI.

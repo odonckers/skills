@@ -1,25 +1,25 @@
 name: Release
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Confirm the release tag prepared on main (vX.Y.Z)
-        required: true
-        type: string
 
 permissions:
   contents: read
-
-concurrency: skills-release
 
 jobs:
   verify:
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yml
 
+  conventions:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/conventions.yml
+
   publish:
-    needs: verify
+    needs: [verify, conventions]
+    concurrency: skills-release
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -31,24 +31,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - name: Verify tag and generate notes
-        env:
-          TAG: ${{ inputs.tag }}
-        run: |
-          set -euo pipefail
-          test "$TAG" = "v$(node -p "require('./catalog.json').version")"
-          if git show-ref --verify --quiet "refs/tags/$TAG"; then
-            echo "Tag $TAG already exists" >&2
-            exit 1
-          fi
-          test "$TAG" = "$(npx --yes git-cliff@2.14.2 --bumped-version)"
-          npx --yes git-cliff@2.14.2 --unreleased --bump --strip header > "$RUNNER_TEMP/notes.md"
-          grep -q '^- ' "$RUNNER_TEMP/notes.md"
-      - name: Publish the verified revision
+      - run: npm install --global git-cliff@2.14.2
+      - name: Publish versioned marketplace and GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
         run: |
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          gh release create "$TAG" --target "$GITHUB_SHA" --title "Owen's Skills $TAG" \
-            --notes-file "$RUNNER_TEMP/notes.md"
+          gh auth setup-git
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          node scripts/release.mjs
