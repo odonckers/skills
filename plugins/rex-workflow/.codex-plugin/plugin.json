@@ -1,0 +1,12 @@
+{
+  "name": "rex-workflow",
+  "description": "Coordinate Codex threads from the orchestrators session in Rex.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Owen Donckers",
+    "url": "https://github.com/odonckers"
+  },
+  "homepage": "https://github.com/odonckers/skills",
+  "skills": "./skills/",
+  "hooks": "./hooks/codex-hooks.json"
+}

@@ -1,12 +1,20 @@
 {
   "name": "odonckers-skills",
-  "description": "Owen Donckers' agent skills: know-how for Claude Code and other agents.",
-  "owner": { "name": "Owen Donckers", "url": "https://github.com/odonckers" },
+  "description": "Owen's Skills",
+  "owner": {
+    "name": "Owen Donckers",
+    "url": "https://github.com/odonckers"
+  },
   "plugins": [
     {
       "name": "docs",
       "source": "./plugins/docs",
-      "description": "information-architecture: decide where docs go and what kind of page each one is."
+      "description": "Plan, audit and restructure documentation with the information-architecture skill."
+    },
+    {
+      "name": "rex-workflow",
+      "source": "./plugins/rex-workflow",
+      "description": "Coordinate Codex threads from the orchestrators session in Rex."
     }
   ]
 }
