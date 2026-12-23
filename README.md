@@ -7,7 +7,6 @@
 | Plugin | Skill | Use it to |
 | --- | --- | --- |
 | `docs` | [`information-architecture`](plugins/docs/skills/information-architecture/SKILL.md) | Decide where docs go and what kind of page each one is: plan, audit or restructure docs, write concept pages, protocol specs and design rationale. |
-| `rex-workflow` | [`rex-orchestrator`](plugins/rex-workflow/skills/rex-orchestrator/SKILL.md) | Coordinate Codex threads in project sessions from the Rex session named `orchestrators`. |
 
 ## Install or update
 
@@ -24,7 +23,7 @@ Run the installer from the repository root.
 node scripts/install.mjs
 ```
 
-The installer detects `codex` and `claude` on your PATH, registers this checkout and installs both plugins for your user. To select one plugin, run `node scripts/install.mjs rex-workflow` or `node scripts/install.mjs docs`. Restart your client and review any new hooks.
+The installer detects `codex` and `claude` on your PATH, registers this checkout and installs the `docs` plugin for your user. Restart each client after installation.
 
 Keep the checkout in place. To update from a clean copy of `stable`, run `git pull --ff-only && node scripts/install.mjs`. Restart each client after updates. Use a fresh test profile to verify unpublished edits to the same version.
 
@@ -34,23 +33,13 @@ Choose either the checkout above or a GitHub marketplace for each client. The in
 
 ```sh
 claude plugin marketplace add odonckers/skills#stable
-claude plugin install rex-workflow@odonckers-skills
+claude plugin install docs@odonckers-skills
 
 codex plugin marketplace add odonckers/skills --ref stable
-codex plugin add rex-workflow@odonckers-skills
+codex plugin add docs@odonckers-skills
 ```
 
-Substitute `docs` for `rex-workflow` to install the documentation skill. Other agents can copy a skill directory from `plugins/<plugin>/skills/`. Copying a skill alone omits the startup hook.
-
-## Use the Rex workflow
-
-Run `rex skill setup` if the Rex skill is missing. Keep pstack enabled if you use it. Start a fresh client and review the plugin hook when prompted.
-
-Create the hub once with `rex new orchestrators --window skills -c "$PWD" -- codex`. If it exists, open a tab there with `rex window new -s orchestrators skills -c "$PWD" -- codex`. Substitute `claude` to coordinate from Claude Code.
-
-Give the agent a project task. It names its tab for the project, checks for a matching thread, and runs Codex in the project's own session. Worker tabs follow plan priority within Active, Blocked and Done groups. For example, `Active · 156 · Resume stream` keeps its task number as its status changes. Queued tasks stay in the plan. Related scripts stay with their thread. The hook supplies context only. The agent performs the Rex actions.
-
-The hook checks the live session on startup and resume. It stays quiet outside `orchestrators`, when Rex is unavailable, or when Rex cannot identify the pane, including shared background servers. Launch the CLI directly in a Rex pane. Start a fresh thread after moving a tab between sessions.
+Other agents can copy the [information-architecture skill](plugins/docs/skills/information-architecture/).
 
 ## Maintain the marketplace
 
