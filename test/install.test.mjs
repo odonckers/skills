@@ -13,7 +13,7 @@ function fixture(t, clients = ["codex", "claude"]) {
   cpSync(new URL("../scripts/install.mjs", import.meta.url), script);
   mkdirSync(join(root, ".claude-plugin"));
   writeFileSync(join(root, ".claude-plugin/marketplace.json"), JSON.stringify({
-    name: "odonckers-skills", plugins: [{ name: "docs" }, { name: "rex-workflow" }],
+    name: "odonckers-skills", plugins: [{ name: "docs" }, { name: "example" }],
   }));
   symlinkSync(root, join(home, "alias"));
   for (const client of clients) {
@@ -49,10 +49,10 @@ test("registers this checkout and installs every catalog plugin on both clients"
   assert.deepEqual(changes, [
     ["codex", "plugin", "marketplace", "add", root],
     ["codex", "plugin", "add", "docs@odonckers-skills"],
-    ["codex", "plugin", "add", "rex-workflow@odonckers-skills"],
+    ["codex", "plugin", "add", "example@odonckers-skills"],
     ["claude", "plugin", "marketplace", "add", root],
     ["claude", "plugin", "install", "docs@odonckers-skills", "--scope", "user"],
-    ["claude", "plugin", "install", "rex-workflow@odonckers-skills", "--scope", "user"],
+    ["claude", "plugin", "install", "example@odonckers-skills", "--scope", "user"],
   ]);
 });
 

@@ -7,7 +7,6 @@
     "url": "https://github.com/odonckers"
   },
   "plugins": {
-    "docs": "Plan, audit and restructure documentation with the information-architecture skill.",
-    "rex-workflow": "Coordinate Codex threads from the orchestrators session in Rex."
+    "docs": "Plan, audit and restructure documentation with the information-architecture skill."
   }
 }
