@@ -10,6 +10,11 @@
       "name": "docs",
       "source": "./plugins/docs",
       "description": "Plan, audit and restructure documentation with the information-architecture skill."
+    },
+    {
+      "name": "ostack",
+      "source": "./plugins/ostack",
+      "description": "OpenCode-native adaptation of Lauren Tan's pstack engineering skills, playbooks, principles, and coordinator/subagent workflow."
     }
   ]
 }

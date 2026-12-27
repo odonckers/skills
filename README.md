@@ -7,6 +7,26 @@
 | Plugin | Skill | Use it to |
 | --- | --- | --- |
 | `docs` | [`information-architecture`](plugins/docs/skills/information-architecture/SKILL.md) | Decide where docs go and what kind of page each one is: plan, audit or restructure docs, write concept pages, protocol specs and design rationale. |
+| `ostack` | [`ostack-mode`](plugins/ostack/skills/ostack-mode/SKILL.md) + 59 bundled skills & 6 OpenCode agents | OpenCode-native adaptation of Lauren Tan's `pstack`: `coordinator` primary agent, role subagents (`worker`, `specialist`, `adversarial-review`, `ui`, `comment-sicko`), 22 playbooks, 24 principles, and workflow skills (`architect`, `arena`, `swarm`, `interrogate`, `how`, `why`, `recall`, `tdd`, `no-comments`, `statechart`, and more). |
+
+### Install `ostack` in OpenCode
+
+Add the `ostack` OpenCode V2 server plugin in `~/.config/opencode/opencode.jsonc` (either from a local checkout or via GitHub subdirectory syntax):
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "coordinator",
+  "plugins": [
+    "github:odonckers/skills#stable::path:plugins/ostack"
+  ],
+  "experimental": {
+    "todo": true
+  }
+}
+```
+
+Then run `@setup-ostack` (or set `agents.<id>.model` in `opencode.jsonc`) to map your preferred models to `coordinator`, `explore`, `worker`, `specialist`, `general`, `adversarial-review`, `ui`, and `comment-sicko`. `build` and `plan` stay clean for quick actions.
 
 ## Install or update
 
