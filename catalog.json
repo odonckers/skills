@@ -7,6 +7,7 @@
     "url": "https://github.com/odonckers"
   },
   "plugins": {
-    "docs": "Plan, audit and restructure documentation with the information-architecture skill."
+    "docs": "Plan, audit and restructure documentation with the information-architecture skill.",
+    "ostack": "OpenCode-native adaptation of Lauren Tan's pstack engineering skills, playbooks, principles, and coordinator/subagent workflow."
   }
 }

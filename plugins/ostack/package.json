@@ -1,0 +1,12 @@
+{
+  "name": "ostack",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode-native adaptation of Lauren Tan's pstack engineering skills, playbooks, principles, and coordinator/subagent workflow.",
+  "license": "MIT",
+  "exports": {
+    ".": "./index.js",
+    "./server": "./index.js"
+  }
+}
