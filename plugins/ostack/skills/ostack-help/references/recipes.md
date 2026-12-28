@@ -4,7 +4,7 @@ Starting prompts for common situations when running in `coordinator` (or with `@
 
 ## Start a task
 
-- `@recall <topic>` (load recent OpenCode session history and shared-record state before acting)
+- `@recall <topic>` (load recent session history and shared-record state before acting)
 - `read <thread>. restate the underlying issue in your own words, in plain english.`
 - `@how <subsystem or question>` (how the code works)
 - `@why <file, symbol, or behavior>` (why it was built this way, from the record)
@@ -38,7 +38,7 @@ Starting prompts for common situations when running in `coordinator` (or with `@
 - `@interrogate review this diff.` (cross-family adversaries, proven findings only)
 - `@blast-radius <PR, commit, or change>` (find what else it could break and prove the safety fact)
 - `@no-comments` (strip unnecessary comments and workaround suppressions)
-- `@create-verification-skill` (build `.opencode/skills/verify-<app>/` once for a repo)
+- `@create-verification-skill` (build a project-local `verify-<app>` skill once for a repo)
 
 ## Ship
 

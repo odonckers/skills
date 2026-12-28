@@ -8,6 +8,6 @@
   },
   "plugins": {
     "docs": "Plan, audit and restructure documentation with the information-architecture skill.",
-    "ostack": "OpenCode-native adaptation of Lauren Tan's pstack engineering skills, playbooks, principles, and coordinator/subagent workflow."
+    "ostack": "Multi-harness adaptation of Lauren Tan's pstack engineering skills, playbooks, principles, and coordinator/sub-agent workflow for Claude, Codex, Antigravity, and OpenCode."
   }
 }

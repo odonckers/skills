@@ -1,6 +1,6 @@
 ---
 name: automate-me
-description: "Use for \"automate me\", \"create/update/refresh my -mode skill\", \"turn/capture my preferences or working style into a skill\", or wanting agents to follow how the user works. Drafts or revises a personal -mode skill using OpenCode session history and unslop."
+description: "Use for \"automate me\", \"create/update/refresh my -mode skill\", \"turn/capture my preferences or working style into a skill\", or wanting agents to follow how the user works. Drafts or revises a personal -mode skill using session history and unslop."
 disable-model-invocation: true
 ---
 
@@ -8,13 +8,13 @@ disable-model-invocation: true
 
 A guided flow for turning the user's working conventions into a skill agents will follow. The output is one `-mode` skill tailored to them (e.g. `jay-mode`, `priya-mode`).
 
-This skill orchestrates three steps: an inline mining pass (step 1), OpenCode skill authoring (using `skill-creator` when installed, or direct `.opencode/skills/` authoring), and the **unslop** skill (prose discipline). It sequences them; it does not replace them.
+This skill orchestrates three steps: an inline mining pass (step 1), skill authoring (using `skill-creator` when installed, or writing directly to the harness's skills directory), and the **unslop** skill (prose discipline). It sequences them; it does not replace them.
 
 ## Flow
 
 ### 0. Check for an existing skill
 
-Look recursively for `.opencode/skills/**/*-mode/SKILL.md` and `~/.config/opencode/skills/**/*-mode/SKILL.md` matching the user's handle. If one exists, confirm intent with `question` (unless they already said "update my skill" or similar):
+Look recursively in the project and personal skills directories for `**/*-mode/SKILL.md` matching the user's handle. If one exists, confirm intent with the user (unless they already said "update my skill" or similar):
 
 - Update the existing skill (default for repeat runs)
 - Start fresh (rare; ask why before doing it)
@@ -26,9 +26,9 @@ Update mode changes the rest of the flow:
 
 ### 1. Mine their history
 
-Scope to the active workspace or worktree via `opencode session list --format json`, filtering entries strictly to this workspace's canonical root and excluding `$OPENCODE_SESSION_ID`. Never read sessions from unrelated projects.
+Scope to the active workspace or worktree using your active harness's session history tool (see [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md)), filtering entries strictly to this workspace's canonical root and excluding the current session. Never read sessions from unrelated projects.
 
-Survey recent OpenCode conversations within that scope for recurring patterns. Spawn parallel `explore` subagents across slices of session IDs (e.g. last 2-4 weeks, split into 3 slices). Each subagent exports its slice's sessions to temporary files (`opencode session export <id> > <tmpfile>`), looks for the signals below, deletes its temp files, and returns a short structured list of patterns with session ID pointers. Default signals worth hunting:
+Survey recent conversations within that scope for recurring patterns. Launch parallel `explore` sub-agents across slices of session IDs (e.g. last 2-4 weeks, split into 3 slices). Each sub-agent exports its slice's sessions to temporary files, looks for the signals below, deletes its temp files, and returns a short structured list of patterns with session ID pointers. Default signals worth hunting:
 
 - Response preferences (length, tone, format, "dumb it down" corrections)
 - Delegation habits (subagents, models, specialized workflows, parallelism)
@@ -66,10 +66,10 @@ The **ostack-mode** skill shows the shape. Read it for granularity. Do not copy 
 
 Use `skill-creator` (when available) or write the `SKILL.md` directly. Placement:
 
-- Path: preserve an existing mode skill's category. For a new mode, default to `.opencode/skills/<handle>-mode/SKILL.md` in the project or `~/.config/opencode/skills/<handle>-mode/SKILL.md` if the user prefers a personal global skill.
+- Path: preserve an existing mode skill's category. For a new mode, default to the project skills directory (`<project-skills>/<handle>-mode/SKILL.md`) or the user's personal skills directory if they prefer a global skill.
 - Handle: the user's first name or chosen identifier.
 - Frontmatter `description`: trigger on their name + `@<handle>-mode` + "work in their style", not on generic keywords like "write code" or "review PR".
-- Frontmatter `disable-model-invocation: true` by default so it only loads when invoked. Opt out only if the user wants it advertised automatically (or turn it into a primary agent under `.opencode/agents/`).
+- Frontmatter `disable-model-invocation: true` by default so it only loads when invoked. Opt out only if the user wants it advertised automatically (or register it as a primary agent/profile in their harness).
 
 ### 5. Iterate on prose
 

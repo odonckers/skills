@@ -69,14 +69,7 @@ elif raw=$(gh pr list --author "@me" --state all --limit 1000 \
 fi
 [ -s "$prs" ] || echo "[]" > "$prs"
 
-# OpenCode session activity by directory (if opencode CLI is available).
-sessions=$(mktemp)
-if command -v opencode >/dev/null 2>&1 \
-	&& raw_sessions=$(opencode session list --format json 2>/dev/null); then
-	printf '%s' "$raw_sessions" > "$sessions"
-else
-	echo "[]" > "$sessions"
-fi
+# Most recent file modification timestamp inside the worktree (used as activity signal).
 now=$(date +%s)
 
 echo "# base: $base"
@@ -113,19 +106,11 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 		'.[] | select(.head==$b) | "#\(.number)/\(.state)"' "$prs" 2>/dev/null | head -1)
 	[ -z "$pr" ] && pr="-"
 
-	# Most recent OpenCode session whose directory matches this worktree.
+	# Most recent commit timestamp for this worktree as a harness-agnostic activity signal.
 	last="-"; last_ts=0
-	if command -v jq >/dev/null 2>&1 && [ -s "$sessions" ]; then
-		ts_ms=$(jq -r --arg wt "$wt" '
-			(if type == "array" then . else (.sessions // .data // []) end)
-			| map(select((.directory // .location.directory // "") == $wt or ((.directory // .location.directory // "") | startswith($wt + "/"))))
-			| map(.updated // .time.updated // 0)
-			| max // 0
-		' "$sessions" 2>/dev/null)
-		if [ -n "$ts_ms" ] && [ "$ts_ms" != "null" ] && [ "$ts_ms" -gt 0 ] 2>/dev/null; then
-			[ "$ts_ms" -gt 100000000000 ] && last_ts=$(( ts_ms / 1000 )) || last_ts="$ts_ms"
-			last=$(fmt_day "$last_ts" 2>/dev/null)
-		fi
+	if [ "$head_ts" -gt 0 ] 2>/dev/null; then
+		last_ts="$head_ts"
+		last=$(fmt_day "$last_ts" 2>/dev/null)
 	fi
 	recent=$([ "$last_ts" -gt 0 ] 2>/dev/null && [ $(( (now - last_ts) / 86400 )) -le 4 ] && echo yes || echo no)
 
@@ -141,4 +126,4 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 		"$size" "$age" "$merged" "$dirty" "$remote" "$pr" "$last" "$bucket" "$wt"
 done | sort -t$'\t' -k1,1 -rh
 
-rm -f "$prs" "$sessions"
+rm -f "$prs"

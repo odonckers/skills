@@ -9,11 +9,11 @@ Adversaries try to break a change or a design. A finding survives only when a ru
 
 ## Frame
 
-The scope is what the user names. Otherwise it is the branch diff from its merge base with the base branch, through the working tree. State the intent with the **in-your-own-words** skill, from the user's message, the commits, and the PR description. Ask the user via `question` when the intent is unclear.
+The scope is what the user names. Otherwise it is the branch diff from its merge base with the base branch, through the working tree. State the intent with the **in-your-own-words** skill, from the user's message, the commits, and the PR description. Ask the user when the intent is unclear.
 
 ## Fan out
 
-Spawn independent adversaries in parallel via `subagent`:
+Launch independent adversaries in parallel per [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md):
 
 - Always include `adversarial-review` (cross-family read-only adversary).
 - For high-stakes diffs or contested designs, add a second adversary from another model family (`specialist` or `general`, explicitly instructed not to edit tracked files, or isolated in a dedicated worktree with the uncommitted diff copied in).

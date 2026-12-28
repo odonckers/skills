@@ -1,81 +1,78 @@
 ---
 name: setup-ostack
-description: Configure OpenCode agent models, coordinator default, and todo tracking for ostack in opencode.jsonc. Use for /setup-ostack, "configure ostack", or changing agent model mappings.
+description: Configure ostack coordinator mode, per-role harness and model environment variables for Rex mode, and project verification skills. Use for /setup-ostack, "configure ostack", or changing role harness/model mappings.
 ---
 
 # Setup ostack
 
-Configure `ostack`'s agents and defaults in OpenCode's configuration (`~/.config/opencode/opencode.jsonc` globally, or `./opencode.jsonc` / `./.opencode/opencode.jsonc` for a single project).
+Configure `ostack`'s `coordinator` mode for your active harness(es) and set per-role harness/model environment variables for Rex mode. All harness launch templates, defaults, native fallbacks, and coordinator install paths live in [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md).
 
-`ostack` routes work through OpenCode's named role agents rather than an external rules file:
+## Roles and environment variables (Rex mode)
 
-| Agent | Mode | Role |
+Each delegated role has one variable pair: `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL`. See [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md) for the supported harness values and defaults.
+
+| Role | Env var prefix | Purpose |
 | --- | --- | --- |
-| `coordinator` | `primary` | Default `ostack` lead: plans, selects playbooks, delegates, reviews diffs, verifies. |
-| `build` | `primary` | Built-in OpenCode coding agent kept clean for quick direct actions. |
-| `plan` | `primary` | Built-in OpenCode read-only planner kept clean for quick planning. |
-| `explore` | `subagent` | Fast, cheap read-only discovery, subsystem tracing (`how`), history (`why`), and `recall` mining. |
-| `worker` | `subagent` | Fast parallel implementation, verification runs, and `swarm` slices. |
-| `specialist` | `subagent` | Deep debugging, forensics, performance, security/data invariants, and escalation. |
-| `general` | `subagent` | Cross-family multi-step work and competing `arena` arms. |
-| `adversarial-review` | `subagent` | Cross-family read-only adversary (`interrogate`) and `arena` cross-judge. |
-| `ui` | `all` | UI, layout, visual design, modeling, motion, and visual parity. |
-| `comment-sicko` | `subagent` | Comment and suppression auditor (`no-comments`). |
+| `explore` | `OSTACK_EXPLORE` | Fast read-only codebase discovery, `how`, `why`, and `recall` mining. |
+| `worker` | `OSTACK_WORKER` | Fast parallel implementation, verification runs, and `swarm` slices. |
+| `specialist` | `OSTACK_SPECIALIST` | Deep debugging, forensics, performance, security/data invariants, and escalation. |
+| `general` | `OSTACK_GENERAL` | Cross-family multi-step work and competing `arena` arms. |
+| `adversarial-review` | `OSTACK_ADVERSARIAL_REVIEW` | Cross-family read-only adversary (`interrogate`) and `arena` cross-judge. |
+| `ui` | `OSTACK_UI` | UI, layout, visual design, modeling, motion, and visual parity. |
+| `comment-sicko` | `OSTACK_COMMENT_SICKO` | Comment and suppression auditor (`no-comments`). |
 
 ## Steps
 
-### 1. Detect available models
+### 1. Check installed harnesses and Rex
 
-Run `opencode models` via `shell` (or query `tools.opencode.models` in `execute`) to list configured `providerID/modelID` slugs and supported `#variant` suffixes. Never invent or guess a model ID.
+Check whether `rex` is on `PATH` and verify every configured role resolves to an installed harness CLI:
 
-### 2. Inspect current config
-
-Read `~/.config/opencode/opencode.jsonc` (and any project `opencode.jsonc` if configuring per-project). Preserve unrelated settings (`mcp`, `providers`, `permissions`, `plugins`, etc.).
-
-### 3. Confirm scope and agent models
-
-Use `question` to confirm:
-
-1. **Scope:** Global (`~/.config/opencode/opencode.jsonc`) or project (`./opencode.jsonc`).
-2. **Default primary agent:** Set `"default_agent": "coordinator"` (recommended) while keeping `build` and `plan` available, or keep the existing default.
-3. **Model mapping per role:** Show each role agent above with its current model and propose concrete `providerID/modelID#variant` values from step 1. Ensure `adversarial-review` (and ideally `general`) uses a different model family from `coordinator` and `worker` so `interrogate` and `arena` have real cross-family diversity.
-4. **Native checklists:** Enable `"experimental": { "todo": true }` so `coordinator` can track playbook steps with `todowrite`.
-
-### 4. Update `opencode.jsonc`
-
-Edit the target `opencode.jsonc` cleanly, keeping `"$schema": "https://opencode.ai/config.json"` and preserving all unrelated keys. Example shape:
-
-```jsonc
-{
-  "$schema": "https://opencode.ai/config.json",
-  "default_agent": "coordinator",
-  "agents": {
-    "coordinator": { "model": "<provider>/<lead-model>#high" },
-    "build": { "model": "<provider>/<lead-model>#high" },
-    "explore": { "model": "<provider>/<fast-model>#low" },
-    "worker": { "model": "<provider>/<fast-model>#medium" },
-    "specialist": { "model": "<provider>/<deep-model>#high" },
-    "general": { "model": "<other-provider>/<general-model>" },
-    "adversarial-review": { "model": "<other-provider>/<strong-model>#high" },
-    "ui": { "model": "<other-provider>/<ui-model>#medium" },
-    "comment-sicko": { "model": "<provider>/<fast-model>#medium" }
-  },
-  "experimental": {
-    "todo": true
-  }
-}
+```sh
+command -v rex && rex whoami --json || echo "rex: unavailable (will use native fallback mode)"
+for role in explore worker specialist general adversarial-review ui comment-sicko; do
+  node <ostack-dir>/scripts/run-role.mjs --check --role "$role"
+done
 ```
 
-OpenCode reloads configuration automatically on save; no restart is needed. Verify active agents with `opencode api get /api/agent` when the local server is running.
+### 2. Install coordinator mode
 
-### 5. Confirm
+Install the generated coordinator mode files from the single source of truth (`plugins/ostack/coordinator/instructions.md`) for all installed harnesses (or a comma-separated subset):
 
-Report which config file was updated, the active `default_agent`, each role agent's model, and whether cross-family review diversity is active.
+```sh
+node <ostack-dir>/scripts/sync-coordinator.mjs --install all
+```
 
-### 6. Offer a verification skill (optional)
+Show the user how to activate `coordinator` in each harness from [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md).
 
-Check whether the current repository already has a `.opencode/skills/verify-*/SKILL.md` (or `.opencode/skills/verify/SKILL.md`). If not, offer once to generate one with `create-verification-skill`.
+### 3. Configure per-role env vars for Rex mode (optional)
 
-### 7. Offer a formal verification skill (optional)
+Review the defaults in [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md). To override any role in a shell profile or session, export `OSTACK_<ROLE>_HARNESS` and/or `OSTACK_<ROLE>_MODEL`:
+
+```sh
+export OSTACK_WORKER_HARNESS=codex
+export OSTACK_WORKER_MODEL=gpt-6.2-sol
+export OSTACK_ADVERSARIAL_REVIEW_HARNESS=claude
+export OSTACK_ADVERSARIAL_REVIEW_MODEL=opus
+```
+
+Keep `adversarial-review` (and ideally `general`) on a different model family from `worker` and `specialist` so `interrogate` and `arena` keep real cross-family diversity.
+
+Verify every role resolves cleanly and its CLI is installed:
+
+```sh
+for role in explore worker specialist general adversarial-review ui comment-sicko; do
+  node <ostack-dir>/scripts/run-role.mjs --check --role "$role"
+done
+```
+
+### 4. Confirm
+
+Report which coordinator files were installed, whether Rex mode is active, each role's resolved harness and model, and whether cross-family review diversity is active.
+
+### 5. Offer a verification skill (optional)
+
+Check whether the current repository already has a project-local `verify-*` skill. If not, offer once to generate one with `create-verification-skill`.
+
+### 6. Offer a formal verification skill (optional)
 
 Check whether the repository already has a formal verification skill. If not, offer once to generate one with `create-formal-verification-skill`.
