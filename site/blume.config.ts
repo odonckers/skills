@@ -2,9 +2,9 @@ import { defineConfig } from "blume";
 import { orama } from "blume/search";
 
 export default defineConfig({
-  title: "Owen's Skills",
+  title: "ostack — Owen's Stack",
   description:
-    "Agent skills, playbooks, principles, and OpenCode plugins from odonckers/skills.",
+    "Owen's Stack (ostack): multi-harness engineering skills, playbooks, principles, coordinator mode, and native installer for 10 AI coding harnesses.",
   github: {
     owner: "odonckers",
     repo: "skills",

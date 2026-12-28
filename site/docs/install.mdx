@@ -1,95 +1,67 @@
 ---
-title: Install skills
-description: Install odonckers/skills plugins and ostack coordinator mode in Claude Code, Codex, Antigravity, OpenCode, or from a local checkout of the stable branch.
+title: Install ostack
+description: Install Owen's Stack (ostack) natively across Claude Code, Codex, Antigravity, OpenCode, Gemini CLI, Cursor, GitHub Copilot CLI, Amp, Pi, and OMP via the ostack CLI or native marketplace commands.
 sidebar:
   label: Install
   order: 1
 ---
 
-Pick the installation method for your agent harness. Every tested release is published to the `stable` branch of [`odonckers/skills`](https://github.com/odonckers/skills).
+Install **ostack** (*Owen's Stack*) using the interactive `ostack` CLI (recommended) or by running any harness's native marketplace/plugin command directly. Every tested release is published to the `stable` branch of [`odonckers/skills`](https://github.com/odonckers/skills).
 
-<Tabs param="client">
-  <Tab title="Claude Code">
-    Register the GitHub marketplace and install any plugin directly:
+## Interactive installer (`ostack` CLI)
 
+<Tabs param="installer">
+  <Tab title="Node.js">
     ```bash
-    claude plugin marketplace add odonckers/skills#stable
-    claude plugin install docs@odonckers-skills
-    claude plugin install ostack@odonckers-skills
+    npx @odonckers/ostack
     ```
-
-    Restart Claude Code after installation so newly registered skills load. To run `ostack` as a primary orchestrator, activate `claude --agent ostack:coordinator` or install `coordinator` globally with `sync-coordinator.mjs`.
   </Tab>
-  <Tab title="Codex">
-    Register the GitHub marketplace and add plugins in Codex:
-
+  <Tab title="Homebrew">
     ```bash
-    codex plugin marketplace add odonckers/skills --ref stable
-    codex plugin add docs@odonckers-skills
-    codex plugin add ostack@odonckers-skills
+    brew install odonckers/tap/ostack
+    ostack
     ```
-
-    Restart Codex after installation. To use `ostack`'s `coordinator` profile (`codex --profile coordinator`), run `sync-coordinator.mjs` from a checkout — see [Install and configure ostack](/ostack/install).
-  </Tab>
-  <Tab title="OpenCode">
-    Add the `ostack` OpenCode V2 server plugin in `~/.config/opencode/opencode.jsonc` using GitHub subdirectory syntax:
-
-    ```jsonc ~/.config/opencode/opencode.jsonc
-    {
-      "$schema": "https://opencode.ai/config.json",
-      "default_agent": "coordinator",
-      "plugins": [
-        "github:odonckers/skills#stable::path:plugins/ostack"
-      ],
-      "experimental": {
-        "todo": true
-      }
-    }
-    ```
-
-    OpenCode loads all 60 skills and registers `coordinator` and the role definitions automatically via `plugins/ostack/index.js`.
-  </Tab>
-  <Tab title="Antigravity & all harnesses">
-    Clone the `stable` branch (requires Node.js 22 or later) and install `ostack`'s single-source-of-truth `coordinator` mode across Claude Code, Codex, Antigravity, and OpenCode:
-
-    ```bash
-    git clone --branch stable https://github.com/odonckers/skills.git
-    cd skills
-    node plugins/ostack/scripts/sync-coordinator.mjs --install all
-    ```
-
-    Then activate `coordinator` in Antigravity with `agy --agent coordinator` (or `/agents` in the TUI). See [Install and configure ostack](/ostack/install) for per-harness activation and Rex mode env vars.
-  </Tab>
-  <Tab title="Local checkout">
-    Clone the `stable` branch (requires Node.js 22 or later) and run the bundled installer from the repository root:
-
-    ```bash
-    git clone --branch stable https://github.com/odonckers/skills.git
-    cd skills
-    node scripts/install.mjs
-    ```
-
-    The installer detects `codex` and `claude` on your `PATH`, registers the local checkout as the `odonckers-skills` marketplace, and installs the `docs` plugin for your user. Keep the checkout in place and restart each client after installation.
-
-    :::note
-    Choose either a local checkout or the GitHub marketplace for each client. `install.mjs` stops before making changes if another source already owns the `odonckers-skills` marketplace name.
-    :::
   </Tab>
 </Tabs>
 
-## Update installed skills
+The interactive picker detects installed harnesses on your `PATH`, lets you select which ones to configure, and executes each harness's native install command.
 
-- **OpenCode**: OpenCode tracks the `stable` ref configured in `opencode.jsonc` (or your local checkout if you pointed `plugins` at a local path).
-- **Local checkout**: Pull `stable` fast-forward and re-run the installer (and `sync-coordinator.mjs --install all` if using `--copy`), then restart each client:
+For scripting or CI, pass non-interactive flags:
 
-  ```bash
-  git pull --ff-only && node scripts/install.mjs
-  ```
+```bash
+ostack --list                             # show all 10 harnesses and detection status
+ostack --all                              # install into all detected harnesses
+ostack --harness claude,codex,antigravity # install into specific harnesses
+ostack --local .                          # install from a local checkout
+ostack --dry-run                          # print native commands without running them
+```
 
-- **Other agents**: Copy any skill folder directly from `plugins/<plugin>/skills/<skill>/` into your agent's skills directory.
+## Native install per harness
+
+| Harness | Manifest(s) | Native command |
+| --- | --- | --- |
+| **Claude Code** | `.claude-plugin/marketplace.json`, `plugins/ostack/.claude-plugin/plugin.json` | `claude plugin marketplace add odonckers/skills#stable && claude plugin install ostack@ostack --scope user` |
+| **Codex** | `.agents/plugins/marketplace.json`, `plugins/ostack/.codex-plugin/plugin.json` | `codex plugin marketplace add odonckers/skills --ref stable && codex plugin add ostack@ostack` |
+| **Antigravity** | `plugins/ostack/plugin.json` | `agy plugin install https://github.com/odonckers/skills/tree/stable/plugins/ostack` |
+| **OpenCode** | `plugins/ostack/package.json`, `plugins/ostack/index.js` | `opencode plugin add github:odonckers/skills#stable::path:plugins/ostack` |
+| **Gemini CLI** | `gemini-extension.json`, `plugins/ostack/gemini-extension.json` | `gemini extensions install https://github.com/odonckers/skills.git --ref stable` |
+| **Cursor** | `.cursor-plugin/marketplace.json`, `plugins/ostack/.cursor-plugin/plugin.json` | `ostack --harness cursor` (syncs `~/.cursor/skills/` + provides `.cursor-plugin/marketplace.json`) |
+| **GitHub Copilot CLI** | `.github/plugin/marketplace.json`, `plugins/ostack/.github/plugin/plugin.json` | `copilot plugin marketplace add odonckers/skills && copilot plugin install ostack@ostack` |
+| **Amp** | `plugins/ostack/skills/` | `amp skill add https://github.com/odonckers/skills/tree/stable/plugins/ostack/skills --global` |
+| **Pi** | `plugins/ostack/package.json` (`pi.skills`) | `ostack --harness pi` (or `pi install ./plugins/ostack`) |
+| **OMP (Oh My Pi)** | `.claude-plugin/marketplace.json`, `plugins/ostack/package.json` | `omp plugin marketplace add odonckers/skills && omp plugin install ostack@ostack --scope user` |
+
+## Coordinator mode
+
+Install `ostack`'s single-source-of-truth `coordinator` mode across Claude Code, Codex, Antigravity, and OpenCode from a checkout:
+
+```bash
+git clone --branch stable https://github.com/odonckers/skills.git
+cd skills
+node plugins/ostack/scripts/sync-coordinator.mjs --install all
+```
 
 ## Next steps
 
-- [Install and configure ostack](/ostack/install) for coordinator activation, Rex tabs, and per-role harness/model env vars.
-- [Explore the docs plugin](/docs-plugin) to audit or restructure a documentation set.
-- [Read Marketplace & releases](/marketplace) to see how `stable` is built and versioned.
+- [Configure ostack](/ostack/install) for coordinator activation, Rex tabs, and per-role harness/model env vars.
+- [Read Marketplace & releases](/marketplace) to see how `stable`, npm, and Homebrew releases are built and versioned.

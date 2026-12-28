@@ -8,34 +8,35 @@ sidebar:
 `ostack` works across **Claude Code**, **Codex**, **Antigravity**, and **OpenCode**. Install the plugin or clone the repository, install `coordinator` mode for your harness(es), and optionally customize per-role Rex environment variables.
 
 <Steps>
-  <Step title="Install the ostack plugin or clone the repo">
+  <Step title="Install the ostack plugin">
     <Tabs param="ostack-install">
+      <Tab title="ostack CLI (recommended)">
+        ```bash
+        npx @odonckers/ostack
+        # or via Homebrew:
+        brew install odonckers/tap/ostack && ostack
+        ```
+      </Tab>
       <Tab title="Claude Code">
         ```bash
         claude plugin marketplace add odonckers/skills#stable
-        claude plugin install ostack@odonckers-skills
+        claude plugin install ostack@ostack --scope user
         ```
       </Tab>
       <Tab title="Codex">
         ```bash
         codex plugin marketplace add odonckers/skills --ref stable
-        codex plugin add ostack@odonckers-skills
+        codex plugin add ostack@ostack
+        ```
+      </Tab>
+      <Tab title="Antigravity">
+        ```bash
+        agy plugin install https://github.com/odonckers/skills/tree/stable/plugins/ostack
         ```
       </Tab>
       <Tab title="OpenCode">
-        Add the `ostack` V2 server plugin to `~/.config/opencode/opencode.jsonc`:
-
-        ```jsonc ~/.config/opencode/opencode.jsonc
-        {
-          "$schema": "https://opencode.ai/config.json",
-          "default_agent": "coordinator",
-          "plugins": [
-            "github:odonckers/skills#stable::path:plugins/ostack"
-          ],
-          "experimental": {
-            "todo": true
-          }
-        }
+        ```bash
+        opencode plugin add github:odonckers/skills#stable::path:plugins/ostack
         ```
       </Tab>
       <Tab title="Local checkout">
