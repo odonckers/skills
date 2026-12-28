@@ -1,0 +1,74 @@
+---
+title: information-architecture
+description: Decide where docs go and what kind of page each one is when planning, auditing, or restructuring documentation.
+sidebar:
+  label: information-architecture
+---
+
+`information-architecture` helps agents plan, audit, and restructure a project's documentation so every page has one clear subject, type, and audience.
+
+Invoke it when planning a new docs site, auditing scattered pages, splitting a page that mixes how-to, reference, and explanation, or writing protocol specs, concept pages, and design rationale.
+
+## The three tracks
+
+The skill separates documentation into three distinct tracks linked in both directions:
+
+1. **User docs**: Tutorials, how-to guides, reference, and explanation that help people use the project.
+2. **Specs**: Normative protocol rules that an independent implementation must follow, versioned on their own clock.
+3. **Rationale**: Dated decision records (ADRs/RFCs) and the explanation pages that summarize why the system works the way it does.
+
+Projects without open protocols use only tracks 1 and 3. Repository material for contributors (`ROADMAP.md`, `CONTRIBUTING.md`, plans, brand notes) stays in the repository rather than the user docs site.
+
+## Page classification
+
+Every page (and section) answers two questions:
+
+| | Reader is studying | Reader is working |
+| --- | --- | --- |
+| **About doing** | Tutorial | How-to guide |
+| **About knowing** | Explanation | Reference |
+
+- **Tutorial**: One path, no choices; the reader finishes with something working.
+- **How-to**: Imperative verb title ("Rotate keys"); steps and branches for real cases, no teaching.
+- **Reference**: Opened mid-task to look up exact facts; mirrors the structure of the thing.
+- **Explanation**: Read away from the keyboard; explains why, weighs tradeoffs, and states opinions.
+
+## Core rules
+
+- **One subject, one type, one level of detail.** Split pages that mix types or concepts.
+- **Set context at the top.** The title and opening paragraph state what the page is and who it is for, assuming the reader landed from search.
+- **Each object and each fact has one home.** Variants of an object are sections of one page; steps, defaults, and normative text are never duplicated.
+- **Navigation stays shallow and consistent.** Four to six top-level sections, action first, every folder has a real index page, at most three levels deep.
+
+## Bundled scripts
+
+The skill ships two zero-dependency Node.js 22+ scripts under `plugins/docs/skills/information-architecture/scripts/`:
+
+### `inventory.mjs`
+
+Scans a docs directory and reports every page's title, word count, inbound and outbound links, orphans, vague titles, broken links, RFC 2119 keyword misuse, status notes, and folders missing an index page.
+
+```bash
+node plugins/docs/skills/information-architecture/scripts/inventory.mjs <docs-dir>
+node plugins/docs/skills/information-architecture/scripts/inventory.mjs <docs-dir> --format json
+node plugins/docs/skills/information-architecture/scripts/inventory.mjs <docs-dir> --status "Not yet available"
+```
+
+### `move.mjs`
+
+Moves one or more docs pages, rewrites inbound and outbound links plus `docs/...` mentions across the repository, and prints the redirects to add to your site config.
+
+```bash
+node plugins/docs/skills/information-architecture/scripts/move.mjs <docs-dir> <from>=<to> --repo <repo-root>
+```
+
+## Reference files
+
+Inside `plugins/docs/skills/information-architecture/references/`, the skill also includes:
+
+- `page-types.md` — templates for each page type.
+- `navigation.md` — sidebar and landing page structure rules.
+- `diagrams.md` — when and how to draw Mermaid diagrams.
+- `specs-and-rationale.md` — normative spec rules and ADR/RFC structure.
+- `audit.md` — detailed documentation audit checklist.
+- `sources.md` — source citations for every rule in the skill.

@@ -1,0 +1,74 @@
+---
+title: Prompting and recipes
+description: How to word prompts for ostack coordinator mode, concrete starter recipes for common engineering workflows, and troubleshooting for Rex mode and sub-agent routing.
+sidebar:
+  label: Prompting & recipes
+---
+
+A good `ostack` prompt states the **intent** and the **done check**. The playbook supplies the steps, so a few plain sentences beat a long spec.
+
+## How to word a prompt
+
+**Put in:**
+- **The goal**: What is wrong or what you want built.
+- **The done check**: Something that passes or fails ("make it better" is not a check).
+- **The proof to show**: Real command output, screenshots or recordings, stored values, or before/after numbers.
+- **What you already know**: A symptom, repro step, log, or link.
+- **Real constraints**: `"repro first"`, `"don't change any code yet"`, `"zero behavior change"`, or `"let me review before proceeding"`.
+
+**Leave out:**
+- **The how**: Leave room for the agent to find a better path.
+- **A hand-written list of skills**: Let the playbook pick and order steps; name a skill only to override one choice.
+- **Your theory of the cause** (until the agent restates the problem): Early guesses narrow the search.
+
+## Starter recipes
+
+### Start a task & load context
+
+- `@recall <topic>` — load recent session history and shared-record state before acting.
+- `read <thread>. restate the underlying issue in your own words, in plain english.`
+- `@how <subsystem or question>` — trace how the code works.
+- `@why <file, symbol, or behavior>` — trace why it was built that way.
+- `@teach <question or choice>` — build a worked mental model or argument.
+- `investigate why <symptom>. give me what we know, what data you used, and your best hypotheses. don't change any code yet.`
+
+### Build, fix & refactor
+
+- **Bug**: `<symptom>. repro first, then fix and verify.`
+- **App bug**: `repro this with @verify-<app>. if it repros on main, fix it and capture proof.`
+- **Bug with a cheap test**: `repro <bug> first. if there's a cheap test path, @tdd it. then fix and rerun.`
+- **Feature**: `add <behavior>. <current output> stays byte-identical. verify both.`
+- **Refactor**: `move <code> into one module, zero behavior change. record the current output first and prove it's unchanged after.`
+- **Performance**: `<operation> takes <time> on <fixture>. trace it, fix the measured cause, show me before and after.`
+
+### Design & plan
+
+- `prototype a few options for <feature>. capture screenshots for me to compare.`
+- `we need <feature>. @architect it first, and answer open questions with prototypes. let me review before proceeding.`
+- `@arena <task or design>` — run competing attempts across model families, judge, and graft.
+- `turn this design into a plan. small verifiable PRs, each with its own verification steps.`
+
+### Review, verify & ship
+
+- `@interrogate review this diff.` — cross-family adversaries, proven findings only.
+- `@blast-radius <PR, commit, or change>` — find what else it could break and prove safety.
+- `@no-comments` — strip unnecessary comments and workaround suppressions.
+- `open the pr. small ordered commits, evidence in the description.`
+- `babysit this pr. get it green.`
+- `land the stack.`
+
+### Step away (unattended runs)
+
+- `im going to bed. <goal> in a fresh worktree off <base>. done means <checks>. keep a decision log. don't ask me before committing. if you're truly stuck after a few hours, stop and write up why.`
+- `@swarm <slices or checks to fan out in parallel>`
+- `full autopilot on this queue. each item is independent.`
+- `take over this branch. read the decision log, find what's done, and continue. don't redo finished work.`
+
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| Sub-agents ran on the wrong harness or model | Check `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL`, then run `node plugins/ostack/scripts/run-role.mjs --check --role <role>`. |
+| Rex mode failed with unknown harness or missing CLI | Install the missing CLI or set `OSTACK_<ROLE>_HARNESS` to one of `claude`, `codex`, `antigravity`, or `opencode`. Rex mode fails fast by design. |
+| Parallel sub-agents edited the same files | Split work into disjoint paths or isolate each writer in its own `git worktree`. |
+| Want a fast edit without full playbook rigor | Run your harness without `coordinator` mode for that session (for example, `build` in OpenCode or plain `claude`/`codex`/`agy`). |

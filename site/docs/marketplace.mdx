@@ -1,0 +1,51 @@
+---
+title: Marketplace and releases
+description: How odonckers/skills manages catalog.json, syncs Claude Code and Codex manifests, and publishes tested versioned releases to the stable branch automatically.
+sidebar:
+  label: Marketplace & releases
+  order: 4
+---
+
+`odonckers/skills` maintains one source of truth for plugins and skills on `main`, and automatically publishes tested, versioned releases to the `stable` branch.
+
+## Catalog and generated manifests
+
+Plugin metadata lives in `catalog.json` at the repository root:
+
+```json catalog.json
+{
+  "name": "odonckers-skills",
+  "displayName": "Owen's Skills",
+  "version": "1.0.0",
+  "owner": {
+    "name": "Owen Donckers",
+    "url": "https://github.com/odonckers"
+  },
+  "plugins": {
+    "docs": "Plan, audit and restructure documentation with the information-architecture skill.",
+    "ostack": "Multi-harness adaptation of Lauren Tan's pstack engineering skills, playbooks, principles, and coordinator/sub-agent workflow for Claude, Codex, Antigravity, and OpenCode."
+  }
+}
+```
+
+Running `node scripts/catalog.mjs --write` generates and syncs the marketplace and plugin manifests for both Claude Code (`.claude-plugin/`) and Codex (`.codex-plugin/`). Keep `catalog.json`'s version untouched on `main` — the release workflow sets the released version on `stable`.
+
+## Local checks
+
+```bash
+node scripts/catalog.mjs
+node --test test/*.test.mjs
+```
+
+CI runs `catalog.mjs`, `@0xff-ai/ael check`, `claude plugin validate .`, and the full Node test suite with `TEST_SKILLS_CLIENTS=1` and `TEST_RELEASE=1`.
+
+## Automatic releases
+
+Every push to `main` triggers the **Release** GitHub Actions workflow:
+
+1. Runs both CI and [odonckers/conventions](https://github.com/odonckers/conventions) checks.
+2. Uses `git-cliff` over Conventional Commits since the previous release to compute the next semantic version (breaking changes bump major, `feat` bumps minor, other changes bump patch).
+3. Generates versioned manifests for both clients, validates them, and pushes the `stable` branch and version tag together.
+4. Publishes GitHub Release notes without ever writing back to `main`.
+
+Treat `stable` as generated output and always branch new work from `main`.

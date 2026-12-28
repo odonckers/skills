@@ -18,3 +18,15 @@ ael.Component("plugins") {
 impl.Bind(ref.component("plugins")) {
     owns = [impl.glob("plugins/**")]
 }
+
+ael.Component("site") {
+    title = "Documentation site"
+    statement = "Build and publish the Blume documentation site for skills.odonckers.dev without coupling to installed plugins or distribution scripts."
+    forbids = [
+        ael.Forbid(ref.component("distribution")) { reason = "The docs site is a standalone static build." }
+        ael.Forbid(ref.component("plugins")) { reason = "The docs site does not import plugin runtime code." }
+    ]
+}
+impl.Bind(ref.component("site")) {
+    owns = [impl.glob("site/**")]
+}

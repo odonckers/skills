@@ -1,0 +1,59 @@
+---
+title: Principles
+description: Complete reference for all 24 load-on-demand principle-* engineering skills registered in ostack across Core, Architecture, Verification, Delegation, and Meta categories.
+sidebar:
+  label: Principles
+---
+
+`ostack` registers **24 `principle-*` skills** as load-on-demand leaf skills (`autoinvoke: false`). `coordinator` reads the full leaf `SKILL.md` whenever a principle applies to a decision and cites only the principles it actually read.
+
+You can steer any session in one line by naming a principle (for example, `"apply prove it works"`) or loading it explicitly with `@principle-<name>`.
+
+## Core (10)
+
+| Principle | Skill ID | When it applies |
+| --- | --- | --- |
+| Laziness Protocol | `principle-laziness-protocol` | Refactoring, sizing a diff, or tempted to add abstractions, layers, or signal threading. Bias toward deletion and the smallest change that solves the problem. |
+| Foundational Thinking | `principle-foundational-thinking` | Before writing logic: core types, data structures, scaffold-vs-feature sequencing, and what concurrent actors share. |
+| Redesign from First Principles | `principle-redesign-from-first-principles` | Integrating a new requirement into an existing design — redesign as if it had been foundational from day one. |
+| Attack the Premise | `principle-attack-the-premise` | Two or more fixes sharing one premise have failed the same gate. Write the premise down and test it directly before writing another fix. |
+| Subtract Before You Add | `principle-subtract-before-you-add` | Sequencing an addition, refactor, or rewrite. Remove dead code, redundant validators, and stub references first. |
+| Minimize Reader Load | `principle-minimize-reader-load` | Reviewing or shaping hard-to-trace code. Collapse one-caller wrappers, reduce layers, and shrink mutable scope. |
+| Outcome-Oriented Execution | `principle-outcome-oriented-execution` | Planned rewrites and migrations with explicit phase boundaries. Converge on the target architecture instead of preserving throwaway compatibility states. |
+| Experience First | `principle-experience-first` | Product, UX, or feature-scope tradeoffs. Choose user delight over implementation convenience; ship fewer polished features over more rough ones. |
+| Exhaust the Design Space | `principle-exhaust-the-design-space` | Novel UI interactions or architectural decisions with no precedent. Build 2–3 competing prototypes and compare side by side before committing. |
+| Build the Lever | `principle-build-the-lever` | Any non-trivial work. Build the tool that does or proves it (codemod, script, generator, or skill) instead of working by hand. |
+
+## Architecture (6)
+
+| Principle | Skill ID | When it applies |
+| --- | --- | --- |
+| Model the Domain | `principle-model-the-domain` | Stateful logic or code that branches heavily or repeats a shape assumption across files. Encode the domain in a state machine, typed model, table, or reducer. |
+| Boundary Discipline | `principle-boundary-discipline` | Wiring validation, error handling, or framework adapters. Concentrate guards at system boundaries; trust internal types and keep business logic pure. |
+| Type System Discipline | `principle-type-system-discipline` | Designing types or signatures in any statically-typed language. Make illegal states unrepresentable, brand primitives, and parse external data at boundaries. |
+| Make Operations Idempotent | `principle-make-operations-idempotent` | Designing commands, lifecycle steps, or loops that run amid crashes, restarts, and retries so they converge to the same end state. |
+| Migrate Callers Then Delete Legacy APIs | `principle-migrate-callers-then-delete-legacy-apis` | Introducing a new internal API while old callers still exist. Migrate callers and delete the old API in one wave. |
+| Separate Before Serializing Shared State | `principle-separate-before-serializing-shared-state` | Concurrent actors might write to the same file, branch, key, or state object. Eliminate the sharing first; serialize only when one shared writer is a real invariant. |
+
+## Verification (5)
+
+| Principle | Skill ID | When it applies |
+| --- | --- | --- |
+| Prove It Works | `principle-prove-it-works` | After completing a task, before declaring done. Verify against the real artifact, not a proxy, self-report, or "it compiles." |
+| Fix Root Causes | `principle-fix-root-causes` | Debugging. Trace each symptom back to the first place the system went wrong and fix it there. |
+| Sequence Work into Verifiable Units | `principle-sequence-verifiable-units` | Multi-step work and stacked commits/PRs. Break work into small units that each end in a check and verify each before the next. |
+| Test Behavior, Not Implementation | `principle-test-behavior-not-implementation` | Writing, changing, or keeping a test. Assert what callers observe so tests fail on behavior regressions, not internal refactors. |
+| Explain the Number | `principle-explain-the-number` | Before measuring and before trusting or reporting a speedup, regression, throughput, latency, or eval result. Find what limits it and confirm it measured the right work. |
+
+## Delegation (2)
+
+| Principle | Skill ID | When it applies |
+| --- | --- | --- |
+| Guard the Context Window | `principle-guard-the-context-window` | Context is filling up from large outputs, long files, repeated reads, or fan-out planning. Route bulk to subagents and keep summaries in the main thread. |
+| Never Block on the Human | `principle-never-block-on-the-human` | Tempted to ask "should I do X?" on reversible work. Proceed, present the result, and let the human course-correct. |
+
+## Meta (1)
+
+| Principle | Skill ID | When it applies |
+| --- | --- | --- |
+| Encode Lessons in Structure | `principle-encode-lessons-in-structure` | Catching yourself writing the same instruction a second time. Encode it as a lint, metadata flag, runtime check, or script instead of more prose. |

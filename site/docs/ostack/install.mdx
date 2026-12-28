@@ -1,0 +1,114 @@
+---
+title: Install and configure ostack
+description: Install ostack skills and coordinator mode across Claude Code, Codex, Antigravity, and OpenCode, and configure per-role Rex harness and model environment variables.
+sidebar:
+  label: Install & configure
+---
+
+`ostack` works across **Claude Code**, **Codex**, **Antigravity**, and **OpenCode**. Install the plugin or clone the repository, install `coordinator` mode for your harness(es), and optionally customize per-role Rex environment variables.
+
+<Steps>
+  <Step title="Install the ostack plugin or clone the repo">
+    <Tabs param="ostack-install">
+      <Tab title="Claude Code">
+        ```bash
+        claude plugin marketplace add odonckers/skills#stable
+        claude plugin install ostack@odonckers-skills
+        ```
+      </Tab>
+      <Tab title="Codex">
+        ```bash
+        codex plugin marketplace add odonckers/skills --ref stable
+        codex plugin add ostack@odonckers-skills
+        ```
+      </Tab>
+      <Tab title="OpenCode">
+        Add the `ostack` V2 server plugin to `~/.config/opencode/opencode.jsonc`:
+
+        ```jsonc ~/.config/opencode/opencode.jsonc
+        {
+          "$schema": "https://opencode.ai/config.json",
+          "default_agent": "coordinator",
+          "plugins": [
+            "github:odonckers/skills#stable::path:plugins/ostack"
+          ],
+          "experimental": {
+            "todo": true
+          }
+        }
+        ```
+      </Tab>
+      <Tab title="Local checkout">
+        ```bash
+        git clone --branch stable https://github.com/odonckers/skills.git
+        cd skills
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+  <Step title="Install coordinator mode across your harnesses">
+    Every harness's coordinator file is generated from one source of truth (`plugins/ostack/coordinator/instructions.md`). Install symlinks for all four harnesses at once:
+
+    ```bash
+    node plugins/ostack/scripts/sync-coordinator.mjs --install all
+    ```
+
+    Pass a comma-separated subset (for example `--install claude,codex`) to install only specific harnesses, or `--copy` to copy files instead of symlinking. Run `node plugins/ostack/scripts/sync-coordinator.mjs` with no flags to verify generated files have not drifted.
+
+    | Harness | Mechanism | Install target | How to activate / switch |
+    | --- | --- | --- | --- |
+    | `claude` | Custom agent (Markdown + YAML frontmatter) | `~/.claude/agents/coordinator.md` (or `.claude/agents/coordinator.md`) | `claude --agent coordinator` (or `claude --agent ostack:coordinator` via plugin; or `"agent": "coordinator"` in `~/.claude/settings.json`) |
+    | `codex` | Config profile (`developer_instructions`) | `$CODEX_HOME/coordinator.config.toml` (default `~/.codex/coordinator.config.toml`) | `codex --profile coordinator` (or `codex -p coordinator`) |
+    | `antigravity` | Custom main agent (`mainAgent: true`) | `~/.gemini/config/agents/coordinator.md` (or `.agents/agents/coordinator.md`) | `agy --agent coordinator` (or `/agents` in the TUI and select `coordinator`) |
+    | `opencode` | Primary agent (`mode: primary`) | `~/.config/opencode/agents/coordinator.md` (or via `plugins/ostack/index.js`) | `opencode --agent coordinator`, Tab in TUI, or `"default_agent": "coordinator"` in `~/.config/opencode/opencode.jsonc` |
+  </Step>
+  <Step title="Configure per-role harness & model env vars (Rex mode, optional)">
+    When `rex` is on `PATH` with a live session, `coordinator` launches each role in its own named Rex tab using `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL`.
+
+    Valid values for `OSTACK_<ROLE>_HARNESS`: `claude`, `codex`, `antigravity`, `opencode`.
+
+    | Role | Env var prefix | Default harness | Default model | Access |
+    | --- | --- | --- | --- | --- |
+    | `explore` | `OSTACK_EXPLORE` | `claude` | `haiku` | Read-only |
+    | `worker` | `OSTACK_WORKER` | `claude` | `sonnet` | Read/write |
+    | `specialist` | `OSTACK_SPECIALIST` | `claude` | `opus` | Read/write |
+    | `general` | `OSTACK_GENERAL` | `codex` | `gpt-6.2-sol` | Read/write |
+    | `adversarial-review` | `OSTACK_ADVERSARIAL_REVIEW` | `codex` | `gpt-6.2-sol` | Read-only |
+    | `ui` | `OSTACK_UI` | `antigravity` | `gemini-4-neon-medium` | Read/write |
+    | `comment-sicko` | `OSTACK_COMMENT_SICKO` | `claude` | `sonnet` | Read/write |
+
+    Override any role in your shell profile or session before starting `coordinator`:
+
+    ```bash
+    export OSTACK_WORKER_HARNESS=codex
+    export OSTACK_WORKER_MODEL=gpt-6.2-sol
+    export OSTACK_ADVERSARIAL_REVIEW_HARNESS=claude
+    export OSTACK_ADVERSARIAL_REVIEW_MODEL=opus
+    ```
+
+    :::note
+    If you override `OSTACK_<ROLE>_HARNESS` without setting `OSTACK_<ROLE>_MODEL`, `run-role.mjs` omits `--model` so the chosen harness uses its own default model instead of passing another harness's model name. Keep `adversarial-review` (and ideally `general`) on a different model family from `worker` and `specialist` so `interrogate` and `arena` keep real cross-family diversity.
+    :::
+  </Step>
+  <Step title="Verify Rex and every role CLI">
+    Check whether Rex mode is active and verify every configured role resolves to an installed CLI binary (or run `/setup-ostack` inside your harness to walk through this interactively):
+
+    ```bash
+    command -v rex && rex whoami --json || echo "rex: unavailable (will use native fallback mode)"
+    for role in explore worker specialist general adversarial-review ui comment-sicko; do
+      node plugins/ostack/scripts/run-role.mjs --check --role "$role"
+    done
+    ```
+  </Step>
+  <Step title="Optional: generate project verification skills">
+    At the end of `setup-ostack`, you can generate project-local verification skills for your repository:
+
+    - `create-verification-skill` generates a `verify-<app>` skill that drives your UI, CLI, or service the way a user does.
+    - `create-formal-verification-skill` generates a formal verification skill (TLA+, Lean 4, etc.) for high-stakes concurrency, state machines, or parsers.
+  </Step>
+</Steps>
+
+## Next steps
+
+- Read [Agents & Rex tabs](/ostack/agents) to see how `coordinator` launches, tracks, and closes role tabs or falls back to native sub-agents.
+- Try starter prompts from [Prompting & recipes](/ostack/recipes).

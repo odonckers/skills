@@ -1,0 +1,81 @@
+---
+title: Skills
+description: Complete reference for all 36 workflow skills bundled in ostack, including auto-invoke behavior and when to use each skill across Claude, Codex, Antigravity, and OpenCode.
+sidebar:
+  label: Skills
+---
+
+`ostack` bundles **60 skills** in total: **36 workflow skills** listed on this page and **24 engineering principles** listed on [Principles](/ostack/principles).
+
+Skills marked **Auto** advertise automatically to agents (`autoinvoke: true`). Skills marked **Explicit** stay load-on-demand (`disable-model-invocation: true`) until you invoke them by name (for example `@<skill>` or `/<skill>` depending on your harness).
+
+## Core & setup
+
+| Skill | Invocation | When to use |
+| --- | --- | --- |
+| `ostack-mode` | Auto | Default rigorous engineering mode: playbook routing, role-based sub-agent orchestration (via Rex tabs or native sub-agents), unslopped prose, simple code, and runtime-verified work. |
+| `setup-ostack` | Auto | Configure `coordinator` mode across harnesses, set per-role Rex env vars (`OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`), and offer project verification skills. |
+| `ostack-help` | Explicit | Get oriented in `ostack`, troubleshoot setup, or pick the right skill, playbook, or principle. |
+| `figure-it-out` | Auto | Design an auditable playbook when no narrower playbook fits (large migrations, cross-cutting work, or unattended runs). |
+
+## Discovery & context
+
+| Skill | Invocation | When to use |
+| --- | --- | --- |
+| `how` | Auto | Trace subsystem architecture, runtime flow, placement, ownership, and layering ("how does X work", "where should this live"). |
+| `why` | Auto | Investigate design rationale, tradeoffs, regressions, postmortems, and data-backed thresholds ("why does X work this way"). |
+| `teach` | Auto | Combine `how` and `why` into a clear mental model or worked argument rather than a surface summary. |
+| `recall` | Auto | Reconstruct recent working context from harness session history, live state, and the shared record before resuming work. |
+| `ketchup` | Explicit | Catch up on what changed in the current chat and list every item waiting on your decision. |
+| `ketchup-video` | Explicit | Catch up like `ketchup`, rendered as a short subtitled slide video with waiting calls underneath. |
+
+## Architecture & multi-agent orchestration
+
+| Skill | Invocation | When to use |
+| --- | --- | --- |
+| `architect` | Auto | Settle core types, signatures, and module boundaries before writing implementation code. |
+| `arena` | Auto | Spawn N parallel competing attempts across model families, cross-judge them, pick a base, and graft the strongest parts of the losers. |
+| `swarm` | Auto | Fan out N parallel workers across slices, races, gauntlets, or exploration and aggregate into one report. |
+| `interrogate` | Auto | Attack a diff or design with cross-family adversaries (`adversarial-review`); only findings proven by a run survive. |
+| `blast-radius` | Auto | Find what a change could break outside the diff and prove safety by running real code. |
+
+## Implementation, testing & hygiene
+
+| Skill | Invocation | When to use |
+| --- | --- | --- |
+| `tdd` | Auto | Write a failing reproduction or regression test first when requested or when a cheap local test target exists. |
+| `no-comments` | Auto | Spawn `comment-sicko`, remove unnecessary comments and workaround suppressions, and encode real constraints in code/types/lints. |
+| `typescript-best-practices` | Explicit | Apply TypeScript best practices when reading or editing `.ts` or `.tsx` files. |
+| `make-bot-ui` | Explicit | Build a custom UI (page, dashboard, buttons) that triggers an agent automation or webhook server safely, including Tailscale exposure. |
+
+## Verification & formal methods
+
+| Skill | Invocation | When to use |
+| --- | --- | --- |
+| `create-verification-skill` | Auto | Generate a repo-local `verify-<app>` skill that drives your UI, CLI, or service the way a real user does. |
+| `maintain-verification-skill` | Explicit | Audit and update an existing project verification skill and feature map against live behavior. |
+| `create-formal-verification-skill` | Explicit | Generate a project-local formal verification skill (TLA+, Lean 4, etc.) for concurrency, retries, state machines, parsers, or unsafe code. |
+| `maintain-formal-verification-skill` | Explicit | Reconcile formal models, harnesses, and properties after verified code changes. |
+| `statechart` | Explicit | Check a TLA+ model with TLC or a Lean 4 proof and render it as Mermaid (shortest bug paths, proof trees, axioms, and gaps). |
+| `benchmark-checklist` | Explicit | Vet a performance measurement (limiter, tuning, limits, errors, repeatability, relevance, and actual work) before trusting or reporting it. |
+
+## Writing & communication
+
+| Skill | Invocation | When to use |
+| --- | --- | --- |
+| `unslop` | Explicit | Cut AI tells and filler from any prose. |
+| `technical-writing` | Explicit | Apply Diátaxis structure, Google developer style, STE instruction rules, and Global English to docs, RFCs, READMEs, PR descriptions, and commit messages. |
+| `bro` | Explicit | Restate the last technical answer in plain human language with no jargon. |
+| `in-your-own-words` | Explicit | Have the agent restate your goals and problem in its own words before writing code. |
+| `reframe` | Explicit | Find the expert vocabulary from neighboring fields that already solved your problem and rewrite the framing with it. |
+| `sharpen` | Explicit | Make a task deeper rather than bigger, then rewrite the prompt. |
+| `show-me-your-work` | Explicit | Maintain a reviewable TSV decision trail (what, why, evidence, result) during long-running or unattended work. |
+
+## Continuous improvement & meta
+
+| Skill | Invocation | When to use |
+| --- | --- | --- |
+| `correct` | Explicit | Turn recurring agent mistakes into impossible states — architecture first, then types, lints, tests, and docs last — proving each check fails on a real past mistake. |
+| `no-prose` | Explicit | Audit unstructured agent-facing prose, replace enforceable rules with code/types/lints/tests, and prune remaining text by blinded ablation. |
+| `reflect` | Explicit | Mine the active session transcript for durable learnings and route each to a concrete edit on an existing skill. |
+| `automate-me` | Explicit | Draft or refresh a personal `-mode` skill from your session history. |
