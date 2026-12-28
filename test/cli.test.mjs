@@ -5,7 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildChildEnv } from "../cli/src/exec.mjs";
-import { createContext, HARNESS_BY_ID, HARNESSES } from "../cli/src/harnesses.mjs";
+import {
+  createContext,
+  HARNESS_BY_ID,
+  HARNESSES,
+  parseOmpMarketplaces,
+  setupRexSkill,
+} from "../cli/src/harnesses.mjs";
 import { renderFormula } from "../scripts/formula.mjs";
 
 const cliBundle = new URL("../cli/dist/ostack.mjs", import.meta.url).pathname;
@@ -20,6 +26,7 @@ const args = process.argv.slice(2);
 appendFileSync(process.env.LOG_FILE, JSON.stringify(["${name}", ...args]) + "\\n");
 if (args.includes("--json")) {
   if ("${name}" === "codex") console.log(JSON.stringify({ marketplaces: [] }));
+  else if ("${name}" === "omp") console.log(JSON.stringify({ npm: [], marketplace: [] }));
   else console.log(JSON.stringify([]));
 }
 `,
@@ -67,7 +74,7 @@ test("ostack CLI installs natively into all 10 harnesses from a local checkout",
     .split("\n")
     .filter(Boolean)
     .map(JSON.parse)
-    .filter((c) => !c.includes("--json"));
+    .filter((c) => !c.includes("--json") && !(c[0] === "omp" && c[2] === "marketplace" && c[3] === "list"));
 
   const pluginPath = join(localRoot, "plugins", "ostack");
   assert.deepEqual(calls, [
@@ -139,7 +146,7 @@ if (args[1] === "marketplace" && args[2] === "list") {
     .split("\n")
     .filter(Boolean)
     .map(JSON.parse)
-    .filter((c) => !c.includes("--json"));
+    .filter((c) => !c.includes("--json") && !(c[0] === "omp" && c[2] === "marketplace" && c[3] === "list"));
 
   assert.deepEqual(calls, [
     ["claude", "plugin", "marketplace", "remove", "ostack"],
@@ -203,4 +210,120 @@ test("buildChildEnv disables git core.fsmonitor without clobbering existing GIT_
   assert.equal(existing.GIT_CONFIG_KEY_0, "a.b");
   assert.equal(existing.GIT_CONFIG_KEY_1, "core.fsmonitor");
   assert.equal(existing.GIT_CONFIG_VALUE_1, "false");
+});
+
+test("rerunning ostack updates existing marketplaces and plugins for omp, copilot, and gemini", async (t) => {
+  assert.deepEqual(
+    parseOmpMarketplaces("Configured Marketplaces:\n\n  ostack  odonckers/skills\n  odonckers-skills  odonckers/skills\n"),
+    [
+      { name: "ostack", source: "odonckers/skills" },
+      { name: "odonckers-skills", source: "odonckers/skills" },
+    ],
+  );
+
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "ostack-rerun-")));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+
+  const binDir = join(home, "bin");
+  mkdirSync(binDir);
+  const logFile = join(home, "calls.jsonl");
+  writeFileSync(logFile, "");
+
+  writeFileSync(
+    join(binDir, "omp"),
+    `#!${process.execPath}
+const { appendFileSync } = require("node:fs");
+const args = process.argv.slice(2);
+appendFileSync(process.env.LOG_FILE, JSON.stringify(["omp", ...args]) + "\\n");
+if (args[1] === "marketplace" && args[2] === "list") {
+  console.log("Configured Marketplaces:\\n\\n  odonckers-skills  odonckers/skills");
+} else if (args[1] === "list" && args.includes("--json")) {
+  console.log(JSON.stringify({ npm: [], marketplace: ["ostack@odonckers-skills"] }));
+}
+`,
+    { mode: 0o755 },
+  );
+
+  writeFileSync(
+    join(binDir, "copilot"),
+    `#!${process.execPath}
+const { appendFileSync } = require("node:fs");
+const args = process.argv.slice(2);
+appendFileSync(process.env.LOG_FILE, JSON.stringify(["copilot", ...args]) + "\\n");
+if (args[1] === "marketplace" && args[2] === "add") {
+  console.error('Error: Marketplace "odonckers-skills" already exists');
+  process.exit(1);
+}
+if (args[1] === "install") {
+  console.error('Error: Plugin "ostack@odonckers-skills" is already installed');
+  process.exit(1);
+}
+`,
+    { mode: 0o755 },
+  );
+
+  writeFileSync(
+    join(binDir, "gemini"),
+    `#!${process.execPath}
+const { appendFileSync } = require("node:fs");
+const args = process.argv.slice(2);
+appendFileSync(process.env.LOG_FILE, JSON.stringify(["gemini", ...args]) + "\\n");
+if (args[1] === "install") {
+  console.error('Extension "ostack" is already installed');
+  process.exit(1);
+}
+`,
+    { mode: 0o755 },
+  );
+
+  const ctx = createContext({ home, env: { HOME: home, PATH: binDir, LOG_FILE: logFile } });
+  await HARNESS_BY_ID.get("omp").install(ctx);
+  await HARNESS_BY_ID.get("copilot").install(ctx);
+  await HARNESS_BY_ID.get("gemini").install(ctx);
+
+  const calls = readFileSync(logFile, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map(JSON.parse)
+    .filter((c) => !c.includes("--json") && !(c[0] === "omp" && c[2] === "marketplace" && c[3] === "list"));
+
+  assert.deepEqual(calls, [
+    ["omp", "plugin", "marketplace", "update", "odonckers-skills"],
+    ["omp", "plugin", "upgrade", "ostack@odonckers-skills"],
+    ["copilot", "plugin", "marketplace", "add", "odonckers/skills"],
+    ["copilot", "plugin", "marketplace", "update", "odonckers-skills"],
+    ["copilot", "plugin", "install", "ostack@odonckers-skills"],
+    ["copilot", "plugin", "update", "ostack@odonckers-skills"],
+    ["gemini", "extensions", "install", "https://github.com/odonckers/skills.git", "--ref", "stable"],
+    ["gemini", "extensions", "update", "ostack"],
+  ]);
+});
+
+test("setupRexSkill runs rex skill setup for supported harnesses only when rex is on PATH", async (t) => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "ostack-rex-")));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+
+  const emptyBin = join(home, "empty-bin");
+  mkdirSync(emptyBin);
+  const noRexCtx = createContext({ home, env: { HOME: home, PATH: emptyBin } });
+  assert.equal(await setupRexSkill(noRexCtx, ["claude", "antigravity"]), null);
+  assert.deepEqual(noRexCtx.actions, []);
+
+  const binDir = join(home, "bin");
+  mkdirSync(binDir);
+  const logFile = join(home, "calls.jsonl");
+  writeFileSync(logFile, "");
+  makeFakeBin(binDir, "rex");
+
+  const ctx = createContext({ home, env: { HOME: home, PATH: binDir, LOG_FILE: logFile } });
+  // Only unsupported harnesses -> no-op.
+  assert.equal(await setupRexSkill(ctx, ["cursor", "omp"]), null);
+
+  const agents = await setupRexSkill(ctx, ["claude", "codex", "antigravity", "opencode", "cursor", "pi", "omp"]);
+  assert.deepEqual(agents, ["claude", "codex", "agy", "opencode", "pi"]);
+
+  const calls = readFileSync(logFile, "utf8").split("\n").filter(Boolean).map(JSON.parse);
+  assert.deepEqual(calls, [
+    ["rex", "skill", "setup", "--agent", "claude", "--agent", "codex", "--agent", "agy", "--agent", "opencode", "--agent", "pi"],
+  ]);
 });

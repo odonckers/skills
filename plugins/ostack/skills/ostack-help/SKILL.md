@@ -26,7 +26,7 @@ Check [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harne
 ## How `orchestrator` and sub-agents work together
 
 - **`orchestrator`**: Starts all `ostack` work. Scales rigor to task size, delegates to `explore`, `worker`, `specialist`, `general`, `adversarial-review`, `ui`, and `comment-sicko`, tracks playbook steps, and verifies against the real artifact.
-- **Rex mode**: When `rex` is on `PATH` with a live session, each role runs in a scoped, named Rex tab using its configured harness and model (`OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`).
+- **Rex mode**: When `rex` is on `PATH` with a live session, each role runs in a scoped, minimized floating pane inside the orchestrator's tab (`OSTACK_REX_LAYOUT=floating`, default) or in its own named tab (`OSTACK_REX_LAYOUT=tabs`), using its configured harness and model (`OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`).
 - **Native fallback mode**: Without Rex, each role runs as a native sub-agent inside the active harness.
 
 If cost or latency is a concern, switch out of `orchestrator` for trivial edits, or set `OSTACK_EXPLORE_*` and `OSTACK_WORKER_*` to faster, cheaper models.

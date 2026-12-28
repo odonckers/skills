@@ -2,6 +2,8 @@
 name: worker
 description: Fast parallel implementation and verification worker for well-scoped tasks, mechanical refactors, test runs, and swarm slices.
 mode: subagent
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web, call_mcp_tool, list_resources, read_resource, Read, Edit, Write, NotebookEdit, Bash, Glob, Grep, Skill, WebFetch, WebSearch]
+disallowedTools: [AskUserQuestion]
 permissions:
   - action: question
     resource: "*"

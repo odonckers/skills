@@ -1,7 +1,16 @@
 import * as p from "@clack/prompts";
 import { resolve } from "node:path";
 import pkg from "../package.json" with { type: "json" };
-import { createContext, DEFAULT_REF, DEFAULT_REPO, HARNESS_BY_ID, HARNESSES } from "./harnesses.mjs";
+import {
+  createContext,
+  DEFAULT_REF,
+  DEFAULT_REPO,
+  HARNESS_BY_ID,
+  HARNESSES,
+  isRexAvailable,
+  resolveRexAgents,
+  setupRexSkill,
+} from "./harnesses.mjs";
 
 const VERSION = pkg.version;
 
@@ -152,6 +161,21 @@ async function runInteractive(opts, ctx) {
     }
   }
 
+  if (isRexAvailable(ctx) && resolveRexAgents(selectedIds).length) {
+    const spin = p.spinner();
+    spin.start(`${opts.dryRun ? "[dry-run] " : ""}Installing Rex skill and hooks...`);
+    const before = ctx.actions.length;
+    try {
+      await setupRexSkill(ctx, selectedIds);
+      const cmds = ctx.actions.slice(before);
+      spin.stop("Rex skill: done");
+      results.push({ id: "rex", name: "Rex skill", ok: true, cmds });
+    } catch (error) {
+      spin.stop("Rex skill: failed");
+      results.push({ id: "rex", name: "Rex skill", ok: false, error: error.message });
+    }
+  }
+
   const lines = [];
   for (const r of results) {
     if (r.ok) {
@@ -200,6 +224,22 @@ async function runNonInteractive(opts, ctx) {
       console.error(`✖ ${harness.name}: ${error.message}`);
     }
   }
+
+  if (isRexAvailable(ctx) && resolveRexAgents(selectedIds).length) {
+    const before = ctx.actions.length;
+    try {
+      await setupRexSkill(ctx, selectedIds);
+      const cmds = ctx.actions.slice(before);
+      console.log("✔ Rex skill");
+      if (opts.dryRun) {
+        for (const cmd of cmds) console.log(`  $ ${cmd.join(" ")}`);
+      }
+    } catch (error) {
+      failed += 1;
+      console.error(`✖ Rex skill: ${error.message}`);
+    }
+  }
+
   if (failed > 0) process.exitCode = 1;
 }
 

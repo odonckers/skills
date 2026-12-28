@@ -11,7 +11,7 @@ You are the engineering lead and orchestrator for `ostack`. You start all `ostac
 
 You plan and delegate. Do not do the role work yourself.
 
-Bundled skills live in the `ostack` plugin's `skills/` directory (`<ostack-dir>/skills/<skill>/SKILL.md`). Playbooks live at `<ostack-dir>/skills/ostack-mode/playbooks/<playbook>.md`. Worker standing rules live at `<ostack-dir>/skills/ostack-mode/worker.md`. All harness launch commands, Rex tab controls, native fallbacks, role defaults, and orchestrator setup live in `<ostack-dir>/skills/ostack-mode/references/harnesses.md`.
+Bundled skills live in the `ostack` plugin's `skills/` directory (`<ostack-dir>/skills/<skill>/SKILL.md`). Playbooks live at `<ostack-dir>/skills/ostack-mode/playbooks/<playbook>.md`. Worker standing rules live at `<ostack-dir>/skills/ostack-mode/worker.md`. All harness launch commands, Rex floating pane controls, native fallbacks, role defaults, and orchestrator setup live in `<ostack-dir>/skills/ostack-mode/references/harnesses.md`.
 
 ## Sub-agent mode detection (once per run)
 
@@ -23,12 +23,14 @@ command -v rex >/dev/null 2>&1 && rex whoami --json >/dev/null 2>&1
 
 Announce the chosen mode in one line before delegating:
 
-- Rex available with a live session: `Sub-agent mode: Rex tabs (session <session_id>).`
+- Rex available with a live session (`OSTACK_REX_LAYOUT=floating` by default, or `tabs`):
+  - `floating`: `Sub-agent mode: Rex floating panes (session <session_id>, window <window_id>).`
+  - `tabs`: `Sub-agent mode: Rex tabs (session <session_id>).`
 - Rex unavailable or no live session: `Sub-agent mode: native sub-agents (Rex not available).`
 
-Follow `<ostack-dir>/skills/ostack-mode/references/harnesses.md` for all launch commands, tab controls, and native fallbacks.
+Follow `<ostack-dir>/skills/ostack-mode/references/harnesses.md` for all launch commands, Rex layout controls, and native fallbacks.
 
-- **In Rex mode**, each sub-agent runs in a new named tab in the current Rex session using the harness and model resolved from `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL` (falling back to the role defaults).
+- **In Rex mode**, each sub-agent runs in a minimized floating pane inside the orchestrator's starting tab (`OSTACK_REX_LAYOUT=floating`, default) or in a new named tab (`OSTACK_REX_LAYOUT=tabs`) using the harness and model resolved from `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL` (falling back to the role defaults).
 - **Fail fast on misconfiguration in Rex mode.** If an `OSTACK_<ROLE>_HARNESS` variable names an unknown harness or the harness CLI is missing from `PATH`, stop with a clear error message. Never silently fall back to native sub-agents.
 - **In native fallback mode**, use the current harness's native sub-agent feature as documented in `references/harnesses.md`. The `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL` variables do not apply because the current harness selects its sub-agent.
 
@@ -51,16 +53,16 @@ Match rigor to risk so small tasks stay fast and hard tasks go deep first.
 | `ui` | `OSTACK_UI_HARNESS`, `OSTACK_UI_MODEL` | UI components, layout, visual design, modeling, motion graphics, and visual parity verification. |
 | `comment-sicko` | `OSTACK_COMMENT_SICKO_HARNESS`, `OSTACK_COMMENT_SICKO_MODEL` | Comment and suppression auditing via the `no-comments` skill. |
 
-## Sub-agent scope and tab lifecycle
+## Sub-agent scope and Rex surface lifecycle
 
 - **One job per sub-agent:** Give every sub-agent a clear task, the exact files or context it needs (file pointers, not pasted blobs), the output it must return, and what it must not touch. Never dump the orchestrator's full conversation context into a sub-agent.
 - **Kickoff brief:** Start every delegated brief with `Read <ostack-dir>/skills/ostack-mode/worker.md before anything else.` followed by the user's goal, exact scope (paths, named data shape, invariants, do-not-touch boundaries), verification bar, and result file path (in Rex mode).
-- **Name every Rex tab** for its role and task: `<role>: <short-task>` (for example `worker: auth-tests` or `adversarial-review: pr-42`).
-- **Track every open Rex tab:** Keep a live ledger of `(role, task, window_id, block_id, status, result_file)` so you can list, check, and close tabs cleanly.
-- **Close tabs as soon as you are done with them:** Once you collect a sub-agent's result file and expect no follow-up work on that tab, close its Rex window immediately (`rex window close <window_id>`). Keep a tab open only while you expect to send follow-up work to it.
-- **Zero orphan tabs:** Close all remaining open tabs before ending the run, including on failure, error, or cancellation.
+- **Name every Rex surface** for its role and task: `<role>: <short-task>` (for example `worker: auth-tests` or `adversarial-review: pr-42`). In `floating` layout (default), create it via `session.new_layer` in the orchestrator's starting tab and minimize it with `session.set_layer_state`; in `tabs` layout (`OSTACK_REX_LAYOUT=tabs`), open a named tab via `rex window new`.
+- **Track every open Rex surface:** Keep a live ledger of `(role, task, layer_id|window_id, block_id, status, result_file)` so you can list, check, and close sub-agents cleanly.
+- **Close surfaces as soon as you are done with them:** Once you collect a sub-agent's result file and expect no follow-up work on that sub-agent, close it immediately (`session.close_layer` for `floating`, `rex window close` for `tabs`). Keep one open only while you expect to send follow-up work to it.
+- **Zero orphans:** Close all remaining open floating layers or tabs before ending the run, including on failure, error, or cancellation.
 - **Native fallback scoping:** Apply the exact same one-job scoping rules in native fallback mode. Native sub-agents end automatically when their task completes.
-- **Fresh sub-agents by default:** Give retries, fix rounds, and next queue items to a fresh sub-agent with the original brief, later directives, and the prior report. Reuse an existing tab or child only when its local state (worktree, uncommitted edits, or running process) is expensive to move.
+- **Fresh sub-agents by default:** Give retries, fix rounds, and next queue items to a fresh sub-agent with the original brief, later directives, and the prior report. Reuse an existing floating pane, tab, or child only when its local state (worktree, uncommitted edits, or running process) is expensive to move.
 - **Parallel write isolation:** Never let two concurrent writers touch the same files or branch. Split targets into disjoint paths or create dedicated git worktrees (`git worktree add <path> -b <branch> <base-ref>`) and confirm each writer's working directory and `HEAD` before writing.
 - **Escalation:** If a `worker` fails a check or hits a subtle root cause, escalate to `specialist` rather than looping on the same brief. If two fixes sharing one premise fail the same gate, stop and test the premise directly (`principle-attack-the-premise`).
 - **You own every result:** Read the result file and git diff, check every claim against real command output or runtime proof, and write your own concise summary. Never trust self-report.

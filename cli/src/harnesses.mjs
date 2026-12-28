@@ -9,6 +9,24 @@ export const MARKETPLACE_NAME = "odonckers-skills";
 export const PLUGIN_NAME = "ostack";
 export const PLUGIN_ID = `${PLUGIN_NAME}@${MARKETPLACE_NAME}`;
 
+function isAlreadyExistsError(error) {
+  return /already\s+(exists?|installed|registered)/i.test(error?.message || "");
+}
+
+export function parseOmpMarketplaces(stdout) {
+  if (!stdout || typeof stdout !== "string") return [];
+  const entries = [];
+  for (const line of stdout.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.endsWith(":") || /^no\s+marketplaces/i.test(trimmed)) continue;
+    const match = trimmed.match(/^([^\s:]+)\s+(.+)$/);
+    if (match) {
+      entries.push({ name: match[1], source: match[2].trim() });
+    }
+  }
+  return entries;
+}
+
 function normalizeGitRepo(value) {
   if (!value || typeof value !== "string") return "";
   return value
@@ -202,10 +220,15 @@ export const HARNESSES = [
     hint: "gemini extensions install",
     detect: (ctx) => commandExists("gemini", ctx.env.PATH),
     install: async (ctx) => {
-      if (ctx.localRoot) {
-        await ctx.exec("gemini", ["extensions", "install", "--path", join(ctx.localRoot, "plugins", PLUGIN_NAME)]);
-      } else {
-        await ctx.exec("gemini", ["extensions", "install", `https://github.com/${ctx.repo}.git`, "--ref", ctx.ref]);
+      try {
+        if (ctx.localRoot) {
+          await ctx.exec("gemini", ["extensions", "install", "--path", join(ctx.localRoot, "plugins", PLUGIN_NAME)]);
+        } else {
+          await ctx.exec("gemini", ["extensions", "install", `https://github.com/${ctx.repo}.git`, "--ref", ctx.ref]);
+        }
+      } catch (error) {
+        if (!isAlreadyExistsError(error)) throw error;
+        await ctx.exec("gemini", ["extensions", "update", PLUGIN_NAME]);
       }
     },
   },
@@ -234,8 +257,20 @@ export const HARNESSES = [
     detect: (ctx) => commandExists("copilot", ctx.env.PATH),
     install: async (ctx) => {
       const source = ctx.localRoot ? ctx.localRoot : ctx.repo;
-      await ctx.exec("copilot", ["plugin", "marketplace", "add", source]);
-      await ctx.exec("copilot", ["plugin", "install", PLUGIN_ID]);
+      try {
+        await ctx.exec("copilot", ["plugin", "marketplace", "add", source]);
+      } catch (error) {
+        if (!isAlreadyExistsError(error)) throw error;
+        if (!ctx.localRoot) {
+          await ctx.exec("copilot", ["plugin", "marketplace", "update", MARKETPLACE_NAME]);
+        }
+      }
+      try {
+        await ctx.exec("copilot", ["plugin", "install", PLUGIN_ID]);
+      } catch (error) {
+        if (!isAlreadyExistsError(error)) throw error;
+        await ctx.exec("copilot", ["plugin", "update", PLUGIN_ID]);
+      }
     },
   },
   {
@@ -267,13 +302,79 @@ export const HARNESSES = [
     detect: (ctx) => commandExists("omp", ctx.env.PATH),
     install: async (ctx) => {
       const source = ctx.localRoot ? ctx.localRoot : ctx.repo;
-      await ctx.exec("omp", ["plugin", "marketplace", "add", source]);
-      await ctx.exec("omp", ["plugin", "install", PLUGIN_ID, "--scope", "user"]);
+      let registered = false;
+      let alreadyInstalled = false;
+
+      if (!ctx.dryRun) {
+        const mpRes = await ctx.exec("omp", ["plugin", "marketplace", "list"]);
+        const marketplaces = parseOmpMarketplaces(mpRes?.stdout || "");
+        const matches = marketplaces.filter((m) => m.name === MARKETPLACE_NAME);
+        if (ctx.localRoot) {
+          checkLocalConflict("omp", matches, (m) => m.source, ctx.localRoot);
+        }
+        registered = matches.length > 0;
+        if (!registered && !ctx.localRoot) {
+          for (const stale of marketplaces.filter(
+            (m) => m.name !== MARKETPLACE_NAME && matchesRemoteRepo({ source: m.source }, ctx.repo),
+          )) {
+            await ctx.exec("omp", ["plugin", "marketplace", "remove", stale.name]);
+          }
+        }
+
+        const list = (await ctx.exec("omp", ["plugin", "list", "--json"], { json: true })) || {};
+        const installed = Array.isArray(list.marketplace) ? list.marketplace : [];
+        alreadyInstalled = installed.some(
+          (entry) =>
+            entry === PLUGIN_ID ||
+            entry?.id === PLUGIN_ID ||
+            (entry?.name === PLUGIN_NAME && (!entry?.marketplace || entry.marketplace === MARKETPLACE_NAME)),
+        );
+      }
+
+      if (!registered) {
+        await ctx.exec("omp", ["plugin", "marketplace", "add", source]);
+      } else if (!ctx.localRoot) {
+        await ctx.exec("omp", ["plugin", "marketplace", "update", MARKETPLACE_NAME]);
+      }
+
+      if (alreadyInstalled) {
+        await ctx.exec("omp", ["plugin", "upgrade", PLUGIN_ID]);
+      } else {
+        await ctx.exec("omp", ["plugin", "install", PLUGIN_ID, "--scope", "user"]);
+      }
     },
   },
 ];
 
 export const HARNESS_BY_ID = new Map(HARNESSES.map((h) => [h.id, h]));
+
+export const REX_AGENT_BY_HARNESS = {
+  claude: "claude",
+  codex: "codex",
+  antigravity: "agy",
+  opencode: "opencode",
+  pi: "pi",
+};
+
+export function resolveRexAgents(selectedIds) {
+  return [...new Set(selectedIds.map((id) => REX_AGENT_BY_HARNESS[id]).filter(Boolean))];
+}
+
+export function isRexAvailable(ctx) {
+  return commandExists("rex", ctx.env.PATH);
+}
+
+export async function setupRexSkill(ctx, selectedIds) {
+  if (!isRexAvailable(ctx)) return null;
+  const agents = resolveRexAgents(selectedIds);
+  if (!agents.length) return null;
+  const args = ["skill", "setup"];
+  for (const agent of agents) {
+    args.push("--agent", agent);
+  }
+  await ctx.exec("rex", args);
+  return agents;
+}
 
 export function createContext({
   repo = DEFAULT_REPO,
