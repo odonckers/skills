@@ -1,11 +1,11 @@
 {
-  "name": "ostack",
+  "name": "odonckers-skills",
   "owner": {
     "name": "Owen Donckers",
     "url": "https://github.com/odonckers"
   },
   "metadata": {
-    "description": "Owen's Stack"
+    "description": "Owen's Skills"
   },
   "plugins": [
     {

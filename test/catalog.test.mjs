@@ -52,7 +52,7 @@ test("regenerates all harness manifests and rejects version drift", t => {
     ".github/plugin/marketplace.json",
   ]) {
     const data = JSON.parse(readFileSync(join(cwd, market), "utf8"));
-    assert.equal(data.name, "ostack", `${market} should use marketplace name ostack`);
+    assert.equal(data.name, "odonckers-skills", `${market} should use marketplace name odonckers-skills`);
     assert.equal(data.plugins.length, 1);
     assert.equal(data.plugins[0].name, "ostack");
   }

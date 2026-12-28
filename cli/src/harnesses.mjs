@@ -5,9 +5,31 @@ import { commandExists, runCommand } from "./exec.mjs";
 
 export const DEFAULT_REPO = "odonckers/skills";
 export const DEFAULT_REF = "stable";
-export const MARKETPLACE_NAME = "ostack";
+export const MARKETPLACE_NAME = "odonckers-skills";
 export const PLUGIN_NAME = "ostack";
 export const PLUGIN_ID = `${PLUGIN_NAME}@${MARKETPLACE_NAME}`;
+
+function normalizeGitRepo(value) {
+  if (!value || typeof value !== "string") return "";
+  return value
+    .trim()
+    .replace(/^https?:\/\/github\.com\//i, "")
+    .replace(/^git@github\.com:/i, "")
+    .replace(/#.*$/, "")
+    .replace(/\.git$/i, "")
+    .replace(/^\/+|\/+$/g, "")
+    .toLowerCase();
+}
+
+function matchesRemoteRepo(entry, repo) {
+  const target = normalizeGitRepo(repo);
+  if (!target) return false;
+  return (
+    normalizeGitRepo(entry.repo) === target ||
+    normalizeGitRepo(entry.url) === target ||
+    normalizeGitRepo(entry.source) === target
+  );
+}
 
 function checkLocalConflict(clientName, matches, extractPath, localRoot) {
   for (const market of matches) {
@@ -92,11 +114,18 @@ export const HARNESSES = [
           checkLocalConflict("claude", matches, (m) => m.source === "directory" && m.path, ctx.localRoot);
         }
         registered = matches.length > 0;
+        if (!registered && !ctx.localRoot) {
+          for (const stale of list.filter((m) => m.name !== MARKETPLACE_NAME && matchesRemoteRepo(m, ctx.repo))) {
+            ctx.exec("claude", ["plugin", "marketplace", "remove", stale.name]);
+          }
+        }
         installedList = ctx.exec("claude", ["plugin", "list", "--json"], { json: true }) || [];
       }
 
       if (!registered) {
         ctx.exec("claude", ["plugin", "marketplace", "add", source]);
+      } else if (!ctx.localRoot) {
+        ctx.exec("claude", ["plugin", "marketplace", "update", MARKETPLACE_NAME]);
       }
       const alreadyInstalled = installedList.some((p) => p.id === PLUGIN_ID && p.scope === "user");
       ctx.exec("claude", ["plugin", alreadyInstalled ? "update" : "install", PLUGIN_ID, "--scope", "user"]);
@@ -111,7 +140,8 @@ export const HARNESSES = [
       let registered = false;
       if (!ctx.dryRun) {
         const list = ctx.exec("codex", ["plugin", "marketplace", "list", "--json"], { json: true }) || {};
-        const matches = (list.marketplaces || []).filter((m) => m.name === MARKETPLACE_NAME);
+        const marketplaces = list.marketplaces || [];
+        const matches = marketplaces.filter((m) => m.name === MARKETPLACE_NAME);
         if (ctx.localRoot) {
           checkLocalConflict(
             "codex",
@@ -122,6 +152,13 @@ export const HARNESSES = [
           );
         }
         registered = matches.length > 0;
+        if (!registered && !ctx.localRoot) {
+          for (const stale of marketplaces.filter(
+            (m) => m.name !== MARKETPLACE_NAME && matchesRemoteRepo({ source: m.marketplaceSource?.source }, ctx.repo),
+          )) {
+            ctx.exec("codex", ["plugin", "marketplace", "remove", stale.name]);
+          }
+        }
       }
 
       if (!registered) {
@@ -129,6 +166,8 @@ export const HARNESSES = [
           ? ["plugin", "marketplace", "add", ctx.localRoot]
           : ["plugin", "marketplace", "add", ctx.repo, "--ref", ctx.ref];
         ctx.exec("codex", addArgs);
+      } else if (!ctx.localRoot) {
+        ctx.exec("codex", ["plugin", "marketplace", "upgrade", MARKETPLACE_NAME]);
       }
       ctx.exec("codex", ["plugin", "add", PLUGIN_ID]);
     },

@@ -71,21 +71,83 @@ test("ostack CLI installs natively into all 10 harnesses from a local checkout",
   const pluginPath = join(localRoot, "plugins", "ostack");
   assert.deepEqual(calls, [
     ["claude", "plugin", "marketplace", "add", localRoot],
-    ["claude", "plugin", "install", "ostack@ostack", "--scope", "user"],
+    ["claude", "plugin", "install", "ostack@odonckers-skills", "--scope", "user"],
     ["codex", "plugin", "marketplace", "add", localRoot],
-    ["codex", "plugin", "add", "ostack@ostack"],
+    ["codex", "plugin", "add", "ostack@odonckers-skills"],
     ["agy", "plugin", "install", pluginPath],
     ["opencode", "plugin", "add", pluginPath],
     ["gemini", "extensions", "install", "--path", pluginPath],
     ["copilot", "plugin", "marketplace", "add", localRoot],
-    ["copilot", "plugin", "install", "ostack@ostack"],
+    ["copilot", "plugin", "install", "ostack@odonckers-skills"],
     ["amp", "skill", "add", join(pluginPath, "skills"), "--global"],
     ["pi", "install", pluginPath],
     ["omp", "plugin", "marketplace", "add", localRoot],
-    ["omp", "plugin", "install", "ostack@ostack", "--scope", "user"],
+    ["omp", "plugin", "install", "ostack@odonckers-skills", "--scope", "user"],
   ]);
 
   assert.ok(existsSync(join(home, ".cursor", "skills", "ostack-mode", "SKILL.md")));
+});
+
+test("claude and codex migrate stale marketplace name for odonckers/skills", (t) => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "ostack-migrate-")));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+
+  const binDir = join(home, "bin");
+  mkdirSync(binDir);
+  const logFile = join(home, "calls.jsonl");
+  writeFileSync(logFile, "");
+
+  writeFileSync(
+    join(binDir, "claude"),
+    `#!${process.execPath}
+const { appendFileSync } = require("node:fs");
+const args = process.argv.slice(2);
+appendFileSync(process.env.LOG_FILE, JSON.stringify(["claude", ...args]) + "\\n");
+if (args[1] === "marketplace" && args[2] === "list") {
+  console.log(JSON.stringify([{ name: "ostack", source: "github", repo: "odonckers/skills", ref: "stable" }]));
+} else if (args.includes("--json")) {
+  console.log(JSON.stringify([]));
+}
+`,
+    { mode: 0o755 },
+  );
+
+  writeFileSync(
+    join(binDir, "codex"),
+    `#!${process.execPath}
+const { appendFileSync } = require("node:fs");
+const args = process.argv.slice(2);
+appendFileSync(process.env.LOG_FILE, JSON.stringify(["codex", ...args]) + "\\n");
+if (args[1] === "marketplace" && args[2] === "list") {
+  console.log(JSON.stringify({
+    marketplaces: [{
+      name: "ostack",
+      marketplaceSource: { sourceType: "git", source: "https://github.com/odonckers/skills.git" },
+    }],
+  }));
+}
+`,
+    { mode: 0o755 },
+  );
+
+  const ctx = createContext({ home, env: { HOME: home, PATH: binDir, LOG_FILE: logFile } });
+  HARNESS_BY_ID.get("claude").install(ctx);
+  HARNESS_BY_ID.get("codex").install(ctx);
+
+  const calls = readFileSync(logFile, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map(JSON.parse)
+    .filter((c) => !c.includes("--json"));
+
+  assert.deepEqual(calls, [
+    ["claude", "plugin", "marketplace", "remove", "ostack"],
+    ["claude", "plugin", "marketplace", "add", "odonckers/skills#stable"],
+    ["claude", "plugin", "install", "ostack@odonckers-skills", "--scope", "user"],
+    ["codex", "plugin", "marketplace", "remove", "ostack"],
+    ["codex", "plugin", "marketplace", "add", "odonckers/skills", "--ref", "stable"],
+    ["codex", "plugin", "add", "ostack@odonckers-skills"],
+  ]);
 });
 
 test("bundled CLI prints version, lists harnesses, and supports dry-run", () => {

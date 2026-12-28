@@ -13,7 +13,7 @@ function fixture(t, clients = ["codex", "claude"]) {
   cpSync(new URL("../scripts/install.mjs", import.meta.url), script);
   mkdirSync(join(root, ".claude-plugin"));
   writeFileSync(join(root, ".claude-plugin/marketplace.json"), JSON.stringify({
-    name: "ostack", plugins: [{ name: "ostack" }],
+    name: "odonckers-skills", plugins: [{ name: "ostack" }],
   }));
   symlinkSync(root, join(home, "alias"));
   for (const client of clients) {
@@ -48,29 +48,29 @@ test("registers this checkout and installs ostack on both clients", (t) => {
   assert.equal(status, 0, stderr);
   assert.deepEqual(changes, [
     ["codex", "plugin", "marketplace", "add", root],
-    ["codex", "plugin", "add", "ostack@ostack"],
+    ["codex", "plugin", "add", "ostack@odonckers-skills"],
     ["claude", "plugin", "marketplace", "add", root],
-    ["claude", "plugin", "install", "ostack@ostack", "--scope", "user"],
+    ["claude", "plugin", "install", "ostack@odonckers-skills", "--scope", "user"],
   ]);
 });
 
 test("reuses the checkout through a symlink and updates ostack", (t) => {
-  const name = "ostack";
+  const name = "odonckers-skills";
   const { status, stderr, changes } = fixture(t)(["ostack"], {
     codex: { marketplaces: [{ name, marketplaceSource: { sourceType: "local", source: "$HOME/alias" } }] },
     claude: [{ name, source: "directory", path: "$HOME/alias" }],
-    installed: [{ id: "ostack@ostack", scope: "user", version: "0.1.0" }],
+    installed: [{ id: "ostack@odonckers-skills", scope: "user", version: "0.1.0" }],
   });
   assert.equal(status, 0, stderr);
   assert.deepEqual(changes, [
-    ["codex", "plugin", "add", "ostack@ostack"],
-    ["claude", "plugin", "update", "ostack@ostack", "--scope", "user"],
+    ["codex", "plugin", "add", "ostack@odonckers-skills"],
+    ["claude", "plugin", "update", "ostack@odonckers-skills", "--scope", "user"],
   ]);
 });
 
 test("rejects conflicting sources on either client before making changes", (t) => {
   const install = fixture(t);
-  const name = "ostack";
+  const name = "odonckers-skills";
   for (const replies of [
     { codex: { marketplaces: [{ name, root: "$HOME" }] } },
     { claude: [{ name, source: "github", repo: "odonckers/skills" }] },
