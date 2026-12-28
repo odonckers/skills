@@ -30,10 +30,10 @@ Pass a comma-separated subset (for example `--install claude,codex`) to install 
 
 ## Sub-agent modes: Rex vs native fallback
 
-The orchestrator checks Rex once at the start of a run:
+The orchestrator checks Rex once at the start of a run (always running `rex` outside the sandbox in sandboxed harnesses):
 
 ```sh
-command -v rex >/dev/null 2>&1 && rex whoami --json >/dev/null 2>&1
+rex whoami --json
 ```
 
 It prints one line stating the chosen mode before delegating:

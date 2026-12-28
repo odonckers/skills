@@ -15,11 +15,13 @@ Bundled skills live in the `ostack` plugin's `skills/` directory (`<ostack-dir>/
 
 ## Sub-agent mode detection (once per run)
 
-At the start of a run, detect whether Rex is available:
+At the start of a run, detect whether Rex is available by running `rex whoami --json` as its own standalone command (no `&&`, pipes, or `$(...)` wrappers):
 
 ```sh
-command -v rex >/dev/null 2>&1 && rex whoami --json >/dev/null 2>&1
+rex whoami --json
 ```
+
+In a sandboxed harness (such as Antigravity), Rex's binary and socket live outside the default sandbox, so always run `rex` commands outside the sandbox (`BypassSandbox: true`) — do not fall back to native sub-agents because of a sandbox error. Reuse the `session_id`, `window_id`, and `block_id` from `rex whoami --json` and run each `rex` command by itself with literal arguments (no shell variables, `$(...)`, or command chaining) so approval prefix-matching works cleanly.
 
 Announce the chosen mode in one line before delegating:
 
