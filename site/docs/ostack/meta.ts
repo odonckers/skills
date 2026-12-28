@@ -5,6 +5,7 @@ export default defineMeta({
   pages: [
     "index",
     "install",
+    "configuration",
     "agents",
     "skills",
     "playbooks",

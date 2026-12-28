@@ -1,11 +1,11 @@
 ---
 name: ostack-mode
-description: Rigorous engineering mode with playbook routing, role-based sub-agent orchestration (via Rex floating panes or native sub-agents), unslopped prose, simple code, and runtime-verified work. Use for non-trivial tasks, /ostack-mode, or requests to work in ostack style.
+description: Rigorous engineering mode with playbook routing, role-based sub-agent orchestration (via Rex tabs or native sub-agents), unslopped prose, simple code, and runtime-verified work. Use for non-trivial tasks, /ostack-mode, or requests to work in ostack style.
 ---
 
 # Ostack mode
 
-Bundled skills live at `../<name>/SKILL.md` from this file. Harness launch templates, Rex floating pane controls, native sub-agent fallbacks, role defaults, and orchestrator setup live in [`references/harnesses.md`](references/harnesses.md).
+Bundled skills live at `../<name>/SKILL.md` from this file. Harness launch templates, Rex tab and floating pane controls, native sub-agent fallbacks, role defaults, and orchestrator setup live in [`references/harnesses.md`](references/harnesses.md).
 
 ## Non-negotiables
 
@@ -92,7 +92,7 @@ The `orchestrator` owns the playbook, the checklist, and every sub-agent launch.
 | `ui` | `OSTACK_UI_HARNESS`, `OSTACK_UI_MODEL` | UI layout, visual design, motion, and visual parity work. |
 | `comment-sicko` | `OSTACK_COMMENT_SICKO_HARNESS`, `OSTACK_COMMENT_SICKO_MODEL` | Comment and suppression review via `no-comments`. |
 
-**Rex mode and fail-fast.** With Rex available, launch each role as a named `<role>: <short-task>` minimized floating pane in the orchestrator's starting tab (`OSTACK_REX_LAYOUT=floating`, default) or as a named tab (`OSTACK_REX_LAYOUT=tabs`), using its configured harness and model from `OSTACK_<ROLE>_HARNESS` / `OSTACK_<ROLE>_MODEL` (or the defaults in [`references/harnesses.md`](references/harnesses.md)). Fail fast with a clear error when a variable names an unknown layout, unknown harness, or missing CLI; never silently fall back to native sub-agents. Track every open floating layer or tab, close each one as soon as its result file is collected and no follow-up is expected, and close all remaining ones before the run ends (including on failure or cancel).
+**Rex mode and fail-fast.** With Rex available, launch each role as a named `<role>: <short-task>` tab (`OSTACK_REX_LAYOUT=tabs`, default) or as an experimental minimized floating pane in the orchestrator's starting tab (`OSTACK_REX_LAYOUT=floating`, experimental), using its configured harness and model from `OSTACK_<ROLE>_HARNESS` / `OSTACK_<ROLE>_MODEL` (or the defaults in [`references/harnesses.md`](references/harnesses.md)). Fail fast with a clear error when a variable names an unknown layout, unknown harness, or missing CLI; never silently fall back to native sub-agents. Track every open tab or floating layer, close each one as soon as its result file is collected and no follow-up is expected, and close all remaining ones before the run ends (including on failure or cancel).
 
 **Native fallback mode.** Without Rex, spawn sub-agents through the active harness's native sub-agent tool listed in [`references/harnesses.md`](references/harnesses.md). Apply the same scoping rules; `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL` do not apply in fallback mode.
 

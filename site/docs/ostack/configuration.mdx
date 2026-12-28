@@ -1,0 +1,138 @@
+---
+title: Configuration
+description: Complete environment variable reference for ostack, including Rex layout, per-role harness/model/effort overrides, and harness installation paths.
+sidebar:
+  label: Configuration
+---
+
+All environment variables recognized by `ostack` are documented here. Role overrides (`OSTACK_<ROLE>_*`) apply only in **Rex mode**; in native fallback mode, the active harness selects its own sub-agent.
+
+## Rex layout
+
+| Variable | Default | Valid values | Description |
+| --- | --- | --- | --- |
+| `OSTACK_REX_LAYOUT` | `tabs` | `tabs`, `floating` | Controls where Rex sub-agents open. `tabs` opens each sub-agent in its own named Rex tab. `floating` (**experimental**) opens minimized floating panes inside the orchestrator's starting tab. Any other value fails fast. |
+
+:::note
+`OSTACK_REX_LAYOUT=floating` is **experimental**. Use the default `tabs` layout unless you specifically want minimized floating panes inside the orchestrator's starting tab.
+:::
+
+## Per-role overrides (Rex mode)
+
+Each delegated role accepts three environment variables: `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and `OSTACK_<ROLE>_EFFORT`.
+
+- **Valid `*_HARNESS` values:** `claude`, `codex`, `antigravity`, `opencode`.
+- **`*_MODEL` format:** `<model>` or `<model>#<effort>`. When an inline `#<effort>` suffix is set without an explicit `*_EFFORT` override, it sets the effort level.
+- **Overriding harness without model:** If you override `*_HARNESS` without setting `*_MODEL`, `run-role.mjs` omits `--model` and `--effort` so the selected harness uses its own defaults instead of passing another provider's model slug.
+- **Native fallback mode:** When `rex` is unavailable or has no live session, all `OSTACK_<ROLE>_*` variables are ignored because the active harness uses its own native sub-agent tool.
+- **Recommended primary agent defaults** (`orchestrator`, plus built-in `build` and `plan`): `antigravity` / `gemini-4-neon` (`high` effort).
+
+### `explore` (read-only)
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OSTACK_EXPLORE_HARNESS` | `antigravity` | Harness CLI for `explore` (`claude`, `codex`, `antigravity`, `opencode`). |
+| `OSTACK_EXPLORE_MODEL` | `gemini-helium` | Model (or `<model>#<effort>`) for `explore`. |
+| `OSTACK_EXPLORE_EFFORT` | `low` | Reasoning effort for `explore`. |
+
+### `worker` (read/write)
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OSTACK_WORKER_HARNESS` | `antigravity` | Harness CLI for `worker` (`claude`, `codex`, `antigravity`, `opencode`). |
+| `OSTACK_WORKER_MODEL` | `gemini-helium` | Model (or `<model>#<effort>`) for `worker`. |
+| `OSTACK_WORKER_EFFORT` | `medium` | Reasoning effort for `worker`. |
+
+### `specialist` (read/write)
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OSTACK_SPECIALIST_HARNESS` | `antigravity` | Harness CLI for `specialist` (`claude`, `codex`, `antigravity`, `opencode`). |
+| `OSTACK_SPECIALIST_MODEL` | `gemini-4-carbon` | Model (or `<model>#<effort>`) for `specialist`. |
+| `OSTACK_SPECIALIST_EFFORT` | `high` | Reasoning effort for `specialist`. |
+
+### `general` (read/write)
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OSTACK_GENERAL_HARNESS` | `codex` | Harness CLI for `general` (`claude`, `codex`, `antigravity`, `opencode`). |
+| `OSTACK_GENERAL_MODEL` | `gpt-6.2-sol` | Model (or `<model>#<effort>`) for `general`. |
+| `OSTACK_GENERAL_EFFORT` | Unset (`—`) | Reasoning effort for `general`. |
+
+### `adversarial-review` (read-only)
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OSTACK_ADVERSARIAL_REVIEW_HARNESS` | `codex` | Harness CLI for `adversarial-review` (`claude`, `codex`, `antigravity`, `opencode`). |
+| `OSTACK_ADVERSARIAL_REVIEW_MODEL` | `gpt-6.3-astra` | Model (or `<model>#<effort>`) for `adversarial-review`. |
+| `OSTACK_ADVERSARIAL_REVIEW_EFFORT` | `high` | Reasoning effort for `adversarial-review`. |
+
+### `ui` (read/write)
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OSTACK_UI_HARNESS` | `codex` | Harness CLI for `ui` (`claude`, `codex`, `antigravity`, `opencode`). |
+| `OSTACK_UI_MODEL` | `gpt-6.3-astra` | Model (or `<model>#<effort>`) for `ui`. |
+| `OSTACK_UI_EFFORT` | `medium` | Reasoning effort for `ui`. |
+
+### `comment-sicko` (read/write)
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OSTACK_COMMENT_SICKO_HARNESS` | `antigravity` | Harness CLI for `comment-sicko` (`claude`, `codex`, `antigravity`, `opencode`). |
+| `OSTACK_COMMENT_SICKO_MODEL` | `gemini-helium` | Model (or `<model>#<effort>`) for `comment-sicko`. |
+| `OSTACK_COMMENT_SICKO_EFFORT` | `medium` | Reasoning effort for `comment-sicko`. |
+
+## Harness installation
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `CODEX_HOME` | `~/.codex` | Directory where `sync-orchestrator.mjs --install codex` writes `orchestrator.config.toml`. |
+
+## Examples
+
+### Swap harnesses while keeping cross-family review
+
+```bash
+export OSTACK_WORKER_HARNESS=codex
+export OSTACK_WORKER_MODEL=gpt-6.2-sol
+export OSTACK_ADVERSARIAL_REVIEW_HARNESS=antigravity
+export OSTACK_ADVERSARIAL_REVIEW_MODEL=gemini-4-carbon
+export OSTACK_ADVERSARIAL_REVIEW_EFFORT=high
+```
+
+### Use inline `<model>#<effort>` syntax
+
+```bash
+export OSTACK_SPECIALIST_MODEL="gemini-4-carbon#high"
+```
+
+### Switch harness and rely on its default model
+
+```bash
+export OSTACK_WORKER_HARNESS=claude
+# OSTACK_WORKER_MODEL and OSTACK_WORKER_EFFORT are unset,
+# so run-role.mjs omits --model and --effort.
+```
+
+### Enable experimental minimized floating panes in Rex
+
+```bash
+export OSTACK_REX_LAYOUT=floating
+```
+
+### Install Codex orchestrator config to a custom directory
+
+```bash
+CODEX_HOME="$HOME/.config/codex" node plugins/ostack/scripts/sync-orchestrator.mjs --install codex
+```
+
+## Verify your configuration
+
+Run preflight checks across all 7 roles to print the resolved harness, binary path, model, and effort:
+
+```bash
+for role in explore worker specialist general adversarial-review ui comment-sicko; do
+  node plugins/ostack/scripts/run-role.mjs --check --role "$role"
+done
+```

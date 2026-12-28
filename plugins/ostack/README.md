@@ -38,7 +38,7 @@ rex whoami --json
 
 It prints one line stating the chosen mode before delegating:
 
-- `Sub-agent mode: Rex floating panes (session <session_id>, window <window_id>).` (default, `OSTACK_REX_LAYOUT=floating`) or `Sub-agent mode: Rex tabs (session <session_id>).` (`OSTACK_REX_LAYOUT=tabs`)
+- `Sub-agent mode: Rex tabs (session <session_id>).` (default, `OSTACK_REX_LAYOUT=tabs`) or `Sub-agent mode: Rex floating panes (session <session_id>, window <window_id>).` (`OSTACK_REX_LAYOUT=floating`, experimental)
 - `Sub-agent mode: native sub-agents (Rex not available).`
 
 ### Rex mode
@@ -61,35 +61,64 @@ When `rex` is unavailable or has no live session, the orchestrator falls back to
 
 In fallback mode, `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL` do not apply because the active harness selects its own sub-agent. The same one-job scoping rules apply, and native sub-agents end automatically when their task completes.
 
-## Roles, environment variables, and defaults (Rex mode)
+## Configuration
 
-Each delegated role has `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and optional `OSTACK_<ROLE>_EFFORT` (or `<model>#<effort>` in `OSTACK_<ROLE>_MODEL`).
+All environment variables recognized by `ostack` are listed below. Role overrides apply only in Rex mode; in native fallback mode, the active harness selects its own sub-agent.
 
-Valid harness values: `claude`, `codex`, `antigravity`, `opencode`.
+### Rex layout
+
+| Variable | Default | Valid values | Description |
+| --- | --- | --- | --- |
+| `OSTACK_REX_LAYOUT` | `tabs` | `tabs`, `floating` | Controls where Rex sub-agents launch. `tabs` opens each sub-agent in its own named Rex tab. `floating` (**experimental**) opens minimized floating panes inside the orchestrator's starting tab. Any other value fails fast. |
+
+### Per-role harness, model, and effort overrides (Rex mode)
+
+Valid `*_HARNESS` values: `claude`, `codex`, `antigravity`, `opencode`.
+
+`*_MODEL` accepts `<model>` or `<model>#<effort>`. If you override `*_HARNESS` without setting `*_MODEL`, `run-role.mjs` omits `--model` and `--effort` so the selected harness uses its own defaults.
 
 Recommended primary agent defaults (`orchestrator`, plus built-in `build` and `plan`): `antigravity` / `gemini-4-neon` (`high` effort).
 
-| Role | Harness env var | Model env var | Default harness | Default model | Default effort | Access |
-| --- | --- | --- | --- | --- | --- | --- |
-| `explore` | `OSTACK_EXPLORE_HARNESS` | `OSTACK_EXPLORE_MODEL` | `antigravity` | `gemini-helium` | `low` | Read-only |
-| `worker` | `OSTACK_WORKER_HARNESS` | `OSTACK_WORKER_MODEL` | `antigravity` | `gemini-helium` | `medium` | Read/write |
-| `specialist` | `OSTACK_SPECIALIST_HARNESS` | `OSTACK_SPECIALIST_MODEL` | `antigravity` | `gemini-4-carbon` | `high` | Read/write |
-| `general` | `OSTACK_GENERAL_HARNESS` | `OSTACK_GENERAL_MODEL` | `codex` | `gpt-6.2-sol` | — | Read/write |
-| `adversarial-review` | `OSTACK_ADVERSARIAL_REVIEW_HARNESS` | `OSTACK_ADVERSARIAL_REVIEW_MODEL` | `codex` | `gpt-6.3-astra` | `high` | Read-only |
-| `ui` | `OSTACK_UI_HARNESS` | `OSTACK_UI_MODEL` | `codex` | `gpt-6.3-astra` | `medium` | Read/write |
-| `comment-sicko` | `OSTACK_COMMENT_SICKO_HARNESS` | `OSTACK_COMMENT_SICKO_MODEL` | `antigravity` | `gemini-helium` | `medium` | Read/write |
+| Role | Access | Variable | Default | Description |
+| --- | --- | --- | --- | --- |
+| `explore` | Read-only | `OSTACK_EXPLORE_HARNESS` | `antigravity` | Harness CLI for `explore` |
+| `explore` | Read-only | `OSTACK_EXPLORE_MODEL` | `gemini-helium` | Model (or `<model>#<effort>`) for `explore` |
+| `explore` | Read-only | `OSTACK_EXPLORE_EFFORT` | `low` | Reasoning effort for `explore` |
+| `worker` | Read/write | `OSTACK_WORKER_HARNESS` | `antigravity` | Harness CLI for `worker` |
+| `worker` | Read/write | `OSTACK_WORKER_MODEL` | `gemini-helium` | Model (or `<model>#<effort>`) for `worker` |
+| `worker` | Read/write | `OSTACK_WORKER_EFFORT` | `medium` | Reasoning effort for `worker` |
+| `specialist` | Read/write | `OSTACK_SPECIALIST_HARNESS` | `antigravity` | Harness CLI for `specialist` |
+| `specialist` | Read/write | `OSTACK_SPECIALIST_MODEL` | `gemini-4-carbon` | Model (or `<model>#<effort>`) for `specialist` |
+| `specialist` | Read/write | `OSTACK_SPECIALIST_EFFORT` | `high` | Reasoning effort for `specialist` |
+| `general` | Read/write | `OSTACK_GENERAL_HARNESS` | `codex` | Harness CLI for `general` |
+| `general` | Read/write | `OSTACK_GENERAL_MODEL` | `gpt-6.2-sol` | Model (or `<model>#<effort>`) for `general` |
+| `general` | Read/write | `OSTACK_GENERAL_EFFORT` | — | Reasoning effort for `general` (unset by default) |
+| `adversarial-review` | Read-only | `OSTACK_ADVERSARIAL_REVIEW_HARNESS` | `codex` | Harness CLI for `adversarial-review` |
+| `adversarial-review` | Read-only | `OSTACK_ADVERSARIAL_REVIEW_MODEL` | `gpt-6.3-astra` | Model (or `<model>#<effort>`) for `adversarial-review` |
+| `adversarial-review` | Read-only | `OSTACK_ADVERSARIAL_REVIEW_EFFORT` | `high` | Reasoning effort for `adversarial-review` |
+| `ui` | Read/write | `OSTACK_UI_HARNESS` | `codex` | Harness CLI for `ui` |
+| `ui` | Read/write | `OSTACK_UI_MODEL` | `gpt-6.3-astra` | Model (or `<model>#<effort>`) for `ui` |
+| `ui` | Read/write | `OSTACK_UI_EFFORT` | `medium` | Reasoning effort for `ui` |
+| `comment-sicko` | Read/write | `OSTACK_COMMENT_SICKO_HARNESS` | `antigravity` | Harness CLI for `comment-sicko` |
+| `comment-sicko` | Read/write | `OSTACK_COMMENT_SICKO_MODEL` | `gemini-helium` | Model (or `<model>#<effort>`) for `comment-sicko` |
+| `comment-sicko` | Read/write | `OSTACK_COMMENT_SICKO_EFFORT` | `medium` | Reasoning effort for `comment-sicko` |
 
-Override any role in your shell before starting an orchestrator session:
+### Harness installation
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `CODEX_HOME` | `~/.codex` | Directory where `sync-orchestrator.mjs --install codex` writes `orchestrator.config.toml`. |
+
+Override any variable in your shell before starting an orchestrator session:
 
 ```sh
+export OSTACK_REX_LAYOUT=tabs
 export OSTACK_WORKER_HARNESS=codex
 export OSTACK_WORKER_MODEL=gpt-6.2-sol
 export OSTACK_ADVERSARIAL_REVIEW_HARNESS=antigravity
 export OSTACK_ADVERSARIAL_REVIEW_MODEL=gemini-4-carbon
 export OSTACK_ADVERSARIAL_REVIEW_EFFORT=high
 ```
-
-If you change `OSTACK_<ROLE>_HARNESS` without setting `OSTACK_<ROLE>_MODEL`, `run-role.mjs` omits `--model` and `--effort` so the chosen harness uses its own defaults.
 
 Verify your current env vars and installed CLIs:
 
@@ -102,7 +131,7 @@ done
 ## Sub-agent scope and tab lifecycle
 
 - **Scoped to one job:** Every sub-agent gets a clear task, file pointers to the exact context it needs, the required output, and explicit do-not-touch boundaries. The orchestrator never shares its full conversation context.
-- **Configurable Rex layout (`OSTACK_REX_LAYOUT`):** Defaults to `floating` — each sub-agent runs in a named `<role>: <short-task>` floating layer inside the orchestrator's starting tab (`session.new_layer` + `session.set_layer_state` with `state: "minimized"`), keeping the sidebar clean while still letting you expand any pane on demand. Set `OSTACK_REX_LAYOUT=tabs` to open separate named tabs (`rex window new`) instead.
+- **Configurable Rex layout (`OSTACK_REX_LAYOUT`):** Defaults to `tabs` — each sub-agent runs in its own named `<role>: <short-task>` tab (`rex window new`). Set `OSTACK_REX_LAYOUT=floating` (**experimental**) to open minimized floating layers inside the orchestrator's starting tab (`session.new_layer` + `session.set_layer_state` with `state: "minimized"`), keeping the sidebar clean while still letting you expand any pane on demand. Any other value fails fast.
 - **Tracked surfaces:** The orchestrator tracks `(role, task, layer_id|window_id, block_id, status, result_file)` for every open sub-agent and checks status with `rex wait`, `rex block call -b <block_id> process`, or `rex session inspect --json` / `rex window ls --json`.
 - **Closed as soon as done:** The orchestrator closes each floating layer (`session.close_layer`) or tab (`rex window close`) immediately after collecting its result file when no follow-up is expected. A pane or tab stays open only while more work is expected for it.
 - **No orphan tabs:** Before ending any run — including on failure or cancellation — the orchestrator closes all remaining tracked tabs and verifies none remain.

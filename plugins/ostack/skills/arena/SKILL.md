@@ -22,13 +22,13 @@ Every candidate gets the same prompt, so the prompt is the contract.
 
 ## Phase B: Fan out
 
-Launch all N candidates in parallel per [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md). Give each candidate the task, file pointers to shared grounding, its own output path/worktree, what it must not touch, and instructions to produce the artifact plus a short rationale naming the alternatives it considered and what it rejected. Close each candidate's Rex floating pane as soon as its result is collected.
+Launch all N candidates in parallel per [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md). Give each candidate the task, file pointers to shared grounding, its own output path/worktree, what it must not touch, and instructions to produce the artifact plus a short rationale naming the alternatives it considered and what it rejected. Close each candidate's Rex tab (or floating pane) as soon as its result is collected.
 
 If a candidate produces no output, proceed with N-1 and note the dropout.
 
 ## Phase C: Cross-judge
 
-After all Phase B candidates complete, launch `adversarial-review` as the independent cross-family judge (read-only for edits, using a different model family from the primary writer in default `ostack` configs). Give it the rubric and the candidate paths labeled neutrally (`candidate-1`, `candidate-2`, ...) without naming which role, harness, or model produced each. While you read in Phase D, the judge scores each candidate criterion by criterion and recommends a base. Close the judge's Rex floating pane once its verdict is collected.
+After all Phase B candidates complete, launch `adversarial-review` as the independent cross-family judge (read-only for edits, using a different model family from the primary writer in default `ostack` configs). Give it the rubric and the candidate paths labeled neutrally (`candidate-1`, `candidate-2`, ...) without naming which role, harness, or model produced each. While you read in Phase D, the judge scores each candidate criterion by criterion and recommends a base. Close the judge's Rex tab (or floating pane) once its verdict is collected.
 
 ## Phase D: Pick a base
 

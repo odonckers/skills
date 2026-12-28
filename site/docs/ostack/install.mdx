@@ -64,7 +64,7 @@ sidebar:
     | `opencode` | Primary agent (`mode: primary`) | `~/.config/opencode/agents/orchestrator.md` (or via `plugins/ostack/index.js`) | `opencode --agent orchestrator`, Tab in TUI, or `"default_agent": "orchestrator"` in `~/.config/opencode/opencode.jsonc` |
   </Step>
   <Step title="Configure per-role harness & model env vars (Rex mode, optional)">
-    When `rex` is on `PATH` with a live session, `orchestrator` launches each role in its own named Rex tab using `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and optional `OSTACK_<ROLE>_EFFORT`.
+    When `rex` is on `PATH` with a live session, `orchestrator` launches each role in its own named Rex tab (`OSTACK_REX_LAYOUT=tabs`, default) or minimized floating pane (`OSTACK_REX_LAYOUT=floating`, experimental) using `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and optional `OSTACK_<ROLE>_EFFORT`. See [Configuration](/ostack/configuration) for every environment variable, valid value, and default.
 
     Valid values for `OSTACK_<ROLE>_HARNESS`: `claude`, `codex`, `antigravity`, `opencode`.
 
@@ -114,5 +114,6 @@ sidebar:
 
 ## Next steps
 
+- Review every environment variable in [Configuration](/ostack/configuration).
 - Read [Agents & Rex tabs](/ostack/agents) to see how `orchestrator` launches, tracks, and closes role tabs or falls back to native sub-agents.
 - Try starter prompts from [Prompting & recipes](/ostack/recipes).

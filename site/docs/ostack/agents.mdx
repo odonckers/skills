@@ -17,12 +17,12 @@ command -v rex >/dev/null 2>&1 && rex whoami --json >/dev/null 2>&1
 
 It announces the chosen mode in one line before delegating:
 
-- **Rex mode**: `Sub-agent mode: Rex tabs (session <session_id>).`
+- **Rex mode**: `Sub-agent mode: Rex tabs (session <session_id>).` (default, `OSTACK_REX_LAYOUT=tabs`) or `Sub-agent mode: Rex floating panes (session <session_id>, window <window_id>).` (`OSTACK_REX_LAYOUT=floating`, experimental)
 - **Native fallback mode**: `Sub-agent mode: native sub-agents (Rex not available).`
 
 ### Rex mode
 
-When `rex` is on `PATH` with a live session, each delegated role runs in its own named Rex tab (`<role>: <short-task>`) using the harness CLI, model, and effort resolved from `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and `OSTACK_<ROLE>_EFFORT` via `plugins/ostack/scripts/run-role.mjs`.
+When `rex` is on `PATH` with a live session, each delegated role runs in its own named Rex tab (`<role>: <short-task>`, default `OSTACK_REX_LAYOUT=tabs`) — or in an **experimental** minimized floating pane inside the orchestrator's starting tab (`OSTACK_REX_LAYOUT=floating`) — using the harness CLI, model, and effort resolved from `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and `OSTACK_<ROLE>_EFFORT` via `plugins/ostack/scripts/run-role.mjs`. See [Configuration](/ostack/configuration) for the full environment variable reference.
 
 - **Fail fast**: Preflight (`run-role.mjs --check --role <role>`) fails loudly if a variable names an unknown harness or the harness CLI is missing from `PATH`. Rex mode never silently falls back to native sub-agents.
 - **Dedicated result handoff**: Each sub-agent writes its final structured report to a per-tab `.result.md` file (and `run-role.mjs` captures stdout if the agent only printed there). `orchestrator` reads the result file instead of scraping terminal scrollback.
