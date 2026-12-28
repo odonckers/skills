@@ -15,9 +15,9 @@ In a sandboxed harness (such as Antigravity), Rex's binary (`~/Library/Applicati
 Save `session_id`, `window_id`, and `block_id` from the JSON response. Announce the chosen mode in one line before delegating:
 
 - **Rex mode** (`rex whoami --json` succeeds with a live session):
-  Choose the Rex layout from `OSTACK_REX_LAYOUT` (`floating` by default, or `tabs`; fail fast on any other value):
-  - `floating` (default): `Sub-agent mode: Rex floating panes (session <session_id>, window <window_id>).`
-  - `tabs`: `Sub-agent mode: Rex tabs (session <session_id>).`
+  Choose the Rex layout from `OSTACK_REX_LAYOUT` (`tabs` by default, or `floating` experimental; fail fast on any other value):
+  - `tabs` (default): `Sub-agent mode: Rex tabs (session <session_id>).`
+  - `floating` (experimental): `Sub-agent mode: Rex floating panes (session <session_id>, window <window_id>).`
 - **Native fallback mode** (`rex` missing or no live session):
   `Sub-agent mode: native sub-agents (Rex not available).`
 
@@ -58,8 +58,8 @@ Notes:
 - For `antigravity`, `-p` consumes the next argument as the prompt, so `--model`, `--effort`, and other flags must precede `-p`.
 - For `opencode`, passing `--agent <role>` prevents inheriting `default_agent: orchestrator` and enforces role permissions such as `edit: deny` on `adversarial-review`.
 - Omit `--model` / `-m` when no model is resolved (for example, when `OSTACK_<ROLE>_HARNESS` is switched without setting `OSTACK_<ROLE>_MODEL`).
-- Use `node <ostack-dir>/scripts/run-role.mjs --check --role <role>` before opening a Rex floating pane to fail fast if the harness name is invalid or its CLI binary is missing from `PATH`.
-- Run sub-agents via `node <ostack-dir>/scripts/run-role.mjs --role <role> --prompt-file <prompt-file> --result-file <result-file> --workdir <workdir>` inside each Rex floating pane to avoid shell-quoting issues, stream live output to the pane, and guarantee the result file is written.
+- Use `node <ostack-dir>/scripts/run-role.mjs --check --role <role>` before opening a Rex tab (or experimental floating pane) to fail fast if the harness name is invalid or its CLI binary is missing from `PATH`.
+- Run sub-agents via `node <ostack-dir>/scripts/run-role.mjs --role <role> --prompt-file <prompt-file> --result-file <result-file> --workdir <workdir>` inside each Rex tab (or experimental floating pane) to avoid shell-quoting issues, stream live output to the pane, and guarantee the result file is written.
 
 ## 4. Rex layout control and lifecycle
 
@@ -67,8 +67,8 @@ Keep per-run prompt and result files under a private run directory (for example 
 
 Select the Rex surface via `OSTACK_REX_LAYOUT`:
 
-- `OSTACK_REX_LAYOUT=floating` (**default**, or unset): launches each sub-agent as a minimized floating layer inside the orchestrator's starting tab (`window_id` from `rex whoami --json`). Users can expand any minimized floating pane on demand without cluttering the tab sidebar.
-- `OSTACK_REX_LAYOUT=tabs`: launches each sub-agent in its own named tab in the current Rex session.
+- `OSTACK_REX_LAYOUT=tabs` (**default**, or unset): launches each sub-agent in its own named tab in the current Rex session.
+- `OSTACK_REX_LAYOUT=floating` (**experimental**): launches each sub-agent as a minimized floating layer inside the orchestrator's starting tab (`window_id` from `rex whoami --json`). Users can expand any minimized floating pane on demand without cluttering the tab sidebar.
 - Any other value: stop immediately with a clear error.
 
 ### Fail-fast preflight
@@ -86,7 +86,15 @@ In a sandboxed harness, `rex` always runs outside the sandbox (`BypassSandbox: t
 - Keep preparation steps (reading `OSTACK_*` env vars, writing prompt files, and running `run-role.mjs --check`) inside the sandbox.
 - Run every `rex` invocation directly with `BypassSandbox: true` as its own standalone command with literal IDs (`<block_id>`, `<window_id>`, `<layer_id>`) and literal JSON payloads — no `&&`, `;`, pipes, `$VAR` expansions, or `$(...)` command substitutions — so "always allow" prefix-matching (`rex api call`, `rex wait`, `rex capture`, etc.) works without re-prompting.
 
-### Launch a sub-agent (`floating` layout — default)
+### Launch a sub-agent (`tabs` layout — default)
+
+Name every tab `<role>: <short-task>` and record `window_id` and `block_ids[0]` from the JSON response:
+
+```sh
+rex window new "<role>: <short-task>" -c "<workdir>" --focus=false --keep-open --json --env OSTACK_<ROLE>_HARNESS --env OSTACK_<ROLE>_MODEL --env OSTACK_<ROLE>_EFFORT -- node "<ostack-dir>/scripts/run-role.mjs" --role "<role>" --prompt-file "<prompt-file>" --result-file "<result-file>" --workdir "<workdir>"
+```
+
+### Launch a sub-agent (`floating` layout — experimental, `OSTACK_REX_LAYOUT=floating`)
 
 Use `<window_id>` and `<block_id>` captured from `rex whoami --json` at run start. Read any session-scoped `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and `OSTACK_<ROLE>_EFFORT` env vars in a sandboxed step first (pass `{}` for `env` when none are set).
 
@@ -104,21 +112,13 @@ rex api call -s <orchestrator_block_id> session.set_layer_state '{"layer_id":"<l
 
 Include any non-empty `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, or `OSTACK_<ROLE>_EFFORT` entries inside the `"env":{...}` object so session-scoped overrides forward into the floating pane.
 
-### Launch a sub-agent (`tabs` layout — `OSTACK_REX_LAYOUT=tabs`)
+### Track open tabs or panes
 
-Name every tab `<role>: <short-task>` and record `window_id` and `block_ids[0]` from the JSON response:
-
-```sh
-rex window new "<role>: <short-task>" -c "<workdir>" --focus=false --keep-open --json --env OSTACK_<ROLE>_HARNESS --env OSTACK_<ROLE>_MODEL --env OSTACK_<ROLE>_EFFORT -- node "<ostack-dir>/scripts/run-role.mjs" --role "<role>" --prompt-file "<prompt-file>" --result-file "<result-file>" --workdir "<workdir>"
-```
-
-### Track open panes or tabs
-
-Keep a live ledger of every sub-agent surface you open (`role`, `task`, `layer_id` or `window_id`, `block_id`, `status`, `result_file`) in orchestrator state (or `.audit/ostack-runs/<run-id>/subagents.tsv`). Inspect live state at any time with:
+Keep a live ledger of every sub-agent surface you open (`role`, `task`, `window_id` or `layer_id`, `block_id`, `status`, `result_file`) in orchestrator state (or `.audit/ostack-runs/<run-id>/subagents.tsv`). Inspect live state at any time with:
 
 ```sh
-rex session inspect --json   # floating layers and windows
-rex window ls --json         # tabs (OSTACK_REX_LAYOUT=tabs)
+rex window ls --json         # tabs (default)
+rex session inspect --json   # floating layers and windows (experimental)
 ```
 
 ### Wait for completion and inspect progress
@@ -145,19 +145,19 @@ rex capture -b <block_id> --trim --unwrap
 
 Pass `<result-file>` in every sub-agent brief and instruct the sub-agent to write its final structured report there; `run-role.mjs` also captures final output to `<result-file>` if the agent only printed to stdout (`codex exec` writes it directly via `-o`). Reading a dedicated result file avoids terminal ANSI noise, line wrapping, and scrollback truncation.
 
-### Close panes or tabs and prevent orphans
+### Close tabs or panes and prevent orphans
 
 - **Close immediately when done:** Once you have read `<result-file>` and expect no follow-up on that sub-agent, close its surface right away:
-  - In `floating` layout (never `rex window close`, which would close the orchestrator's tab):
-    ```sh
-    rex api call -s <orchestrator_block_id> session.close_layer '{"layer_id":"<layer_id>"}'
-    ```
-  - In `tabs` layout:
+  - In `tabs` layout (default):
     ```sh
     rex window close <window_id>
     ```
-- **Keep open only for expected follow-ups:** Only leave a floating pane or tab open while you plan to send follow-up work to it.
-- **Always close remaining surfaces at run end:** Before finishing, failing, or canceling a run, iterate every tracked `layer_id` (or `window_id`) still marked open and close it. Verify no `ostack` floating layers or tabs remain with `rex session inspect --json` / `rex window ls --json`.
+  - In `floating` layout (experimental — never `rex window close`, which would close the orchestrator's tab):
+    ```sh
+    rex api call -s <orchestrator_block_id> session.close_layer '{"layer_id":"<layer_id>"}'
+    ```
+- **Keep open only for expected follow-ups:** Only leave a tab or floating pane open while you plan to send follow-up work to it.
+- **Always close remaining surfaces at run end:** Before finishing, failing, or canceling a run, iterate every tracked `window_id` (or `layer_id`) still marked open and close it. Verify no `ostack` tabs or floating layers remain with `rex window ls --json` / `rex session inspect --json`.
 
 ## 5. Native sub-agent fallback map (non-Rex mode)
 

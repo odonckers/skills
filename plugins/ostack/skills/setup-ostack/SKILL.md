@@ -50,13 +50,13 @@ Show the user how to activate `orchestrator` in each harness from [`../ostack-mo
 
 Choose how Rex displays sub-agents by setting `OSTACK_REX_LAYOUT`:
 
-- `floating` (default): minimized floating panes inside the orchestrator's starting tab.
-- `tabs`: separate named tabs in the current Rex session.
+- `tabs` (default): separate named tabs in the current Rex session.
+- `floating` (experimental): minimized floating panes inside the orchestrator's starting tab.
 
 Review the role defaults in [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md). To override the layout or any role in a shell profile or session, export `OSTACK_REX_LAYOUT`, `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and/or `OSTACK_<ROLE>_EFFORT`:
 
 ```sh
-export OSTACK_REX_LAYOUT=floating   # or tabs
+export OSTACK_REX_LAYOUT=tabs       # or floating (experimental)
 export OSTACK_WORKER_HARNESS=codex
 export OSTACK_WORKER_MODEL=gpt-6.2-sol
 export OSTACK_ADVERSARIAL_REVIEW_HARNESS=antigravity
