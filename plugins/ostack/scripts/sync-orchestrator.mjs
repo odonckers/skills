@@ -9,6 +9,44 @@ const sourcePath = join(pluginRoot, "orchestrator", "instructions.md");
 const DESCRIPTION =
   "Primary engineering orchestrator running ostack. Plans work, selects playbooks, delegates to scoped sub-agents, reviews diffs, and requires runtime proof.";
 
+const ANTIGRAVITY_ORCHESTRATOR_TOOLS = [
+  "read_file",
+  "edit_file",
+  "write_file",
+  "run_command",
+  "manage_task",
+  "search_web",
+  "invoke_subagent",
+  "define_subagent",
+  "manage_subagents",
+  "send_message",
+  "update_steps",
+  "ask_question",
+  "run_workflow",
+  "schedule",
+  "call_mcp_tool",
+  "list_resources",
+  "read_resource",
+];
+
+const BUNDLED_ORCHESTRATOR_TOOLS = [
+  ...ANTIGRAVITY_ORCHESTRATOR_TOOLS,
+  "Read",
+  "Edit",
+  "Write",
+  "NotebookEdit",
+  "Bash",
+  "Glob",
+  "Grep",
+  "Agent",
+  "Task",
+  "Skill",
+  "TodoWrite",
+  "AskUserQuestion",
+  "WebFetch",
+  "WebSearch",
+];
+
 function tomlMultilineString(text) {
   const escaped = text.replaceAll("\\", "\\\\").replaceAll('"""', '\\"""');
   return `"""\n${escaped}\n"""`;
@@ -24,6 +62,7 @@ export function renderOrchestratorTargets(instructions) {
       "mode: primary",
       "mainAgent: true",
       'color: "#f59e0b"',
+      `tools: [${BUNDLED_ORCHESTRATOR_TOOLS.join(", ")}]`,
       "---",
       "",
       body,
@@ -53,6 +92,7 @@ export function renderOrchestratorTargets(instructions) {
       "name: orchestrator",
       `description: ${DESCRIPTION}`,
       "mainAgent: true",
+      `tools: [${ANTIGRAVITY_ORCHESTRATOR_TOOLS.join(", ")}]`,
       "---",
       "",
       body,

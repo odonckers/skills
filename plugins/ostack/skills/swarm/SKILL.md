@@ -26,7 +26,7 @@ Open a todolist (your harness's checklist tool or `.audit/<task-slug>.todo.md`) 
 
 ## Phase B: Fan out
 
-Launch all N workers in parallel per [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md) (named Rex tabs in Rex mode, or native sub-agents in fallback mode). Start each brief with `Read <ostack-mode-dir>/worker.md before anything else.`
+Launch all N workers in parallel per [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md) (minimized Rex floating panes in Rex mode, or native sub-agents in fallback mode). Start each brief with `Read <ostack-mode-dir>/worker.md before anything else.`
 
 When a worker must start from a non-default branch or commit, create a git worktree at that exact ref, pass its directory as the worker's working directory, and confirm `pwd` and `HEAD` match before writing (see [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md)).
 
@@ -36,7 +36,7 @@ If a worker drops out, proceed with N-1 and note it.
 
 ## Phase C: Aggregate
 
-Collect each worker's result (closing each Rex tab as soon as its result is collected and no follow-up is expected). Drop a result that does not record the SHAs and method its brief names, and respawn a fresh worker once. After a second miss, record a gap. A gap does not count as a pass. For coverage, every required slice needs a result. For a race, apply the selection rule declared up front (`first pass`, `rank all`, or `best-of`). Do not paste raw worker dumps. Close all remaining swarm tabs before returning.
+Collect each worker's result (closing each Rex floating pane as soon as its result is collected and no follow-up is expected). Drop a result that does not record the SHAs and method its brief names, and respawn a fresh worker once. After a second miss, record a gap. A gap does not count as a pass. For coverage, every required slice needs a result. For a race, apply the selection rule declared up front (`first pass`, `rank all`, or `best-of`). Do not paste raw worker dumps. Close all remaining swarm floating panes before returning.
 
 ## Phase D: Report
 

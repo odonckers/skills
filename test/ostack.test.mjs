@@ -146,6 +146,13 @@ test("orchestrator files stay in sync with single source of truth and install pe
   assert.deepEqual(check.stale, [], `Stale orchestrator files: ${check.stale.join(", ")}`);
   assert.equal(check.targets.length, 5);
 
+  const agyOrchestrator = readFileSync(join(rootDir, "orchestrator/antigravity/orchestrator.md"), "utf8");
+  assert.match(agyOrchestrator, /^tools: \[.*run_command.*invoke_subagent.*\]$/m);
+  for (const agentFile of readdirSync(join(rootDir, "agents")).filter((f) => f.endsWith(".md"))) {
+    const content = readFileSync(join(rootDir, "agents", agentFile), "utf8");
+    assert.match(content, /^tools: \[.*run_command.*\]$/m, `${agentFile} must declare tools for Antigravity`);
+  }
+
   const tmp = mkdtempSync(join(tmpdir(), "ostack-orch-"));
   t.after(() => rmSync(tmp, { recursive: true, force: true }));
 

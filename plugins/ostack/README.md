@@ -38,7 +38,7 @@ command -v rex >/dev/null 2>&1 && rex whoami --json >/dev/null 2>&1
 
 It prints one line stating the chosen mode before delegating:
 
-- `Sub-agent mode: Rex tabs (session <session_id>).`
+- `Sub-agent mode: Rex floating panes (session <session_id>, window <window_id>).` (default, `OSTACK_REX_LAYOUT=floating`) or `Sub-agent mode: Rex tabs (session <session_id>).` (`OSTACK_REX_LAYOUT=tabs`)
 - `Sub-agent mode: native sub-agents (Rex not available).`
 
 ### Rex mode
@@ -102,7 +102,7 @@ done
 ## Sub-agent scope and tab lifecycle
 
 - **Scoped to one job:** Every sub-agent gets a clear task, file pointers to the exact context it needs, the required output, and explicit do-not-touch boundaries. The orchestrator never shares its full conversation context.
-- **Named tabs:** Each Rex tab is named `<role>: <short-task>` (`rex window new "<role>: <short-task>" -c "$WORKDIR" --focus=false --keep-open --json --env OSTACK_<ROLE>_HARNESS --env OSTACK_<ROLE>_MODEL --env OSTACK_<ROLE>_EFFORT -- ...`).
-- **Tracked tabs:** The orchestrator tracks `(role, task, window_id, block_id, status, result_file)` for every open tab and checks status with `rex wait`, `rex block call -b <block_id> process`, or `rex window ls --json`.
-- **Closed as soon as done:** The orchestrator closes each tab (`rex window close <window_id>`) immediately after collecting its result file when no follow-up is expected. A tab stays open only while more work is expected for it.
+- **Configurable Rex layout (`OSTACK_REX_LAYOUT`):** Defaults to `floating` — each sub-agent runs in a named `<role>: <short-task>` floating layer inside the orchestrator's starting tab (`session.new_layer` + `session.set_layer_state` with `state: "minimized"`), keeping the sidebar clean while still letting you expand any pane on demand. Set `OSTACK_REX_LAYOUT=tabs` to open separate named tabs (`rex window new`) instead.
+- **Tracked surfaces:** The orchestrator tracks `(role, task, layer_id|window_id, block_id, status, result_file)` for every open sub-agent and checks status with `rex wait`, `rex block call -b <block_id> process`, or `rex session inspect --json` / `rex window ls --json`.
+- **Closed as soon as done:** The orchestrator closes each floating layer (`session.close_layer`) or tab (`rex window close`) immediately after collecting its result file when no follow-up is expected. A pane or tab stays open only while more work is expected for it.
 - **No orphan tabs:** Before ending any run — including on failure or cancellation — the orchestrator closes all remaining tracked tabs and verifies none remain.

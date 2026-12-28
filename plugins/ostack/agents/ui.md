@@ -2,6 +2,7 @@
 name: ui
 description: UI, layout, visual design, modeling, motion graphics, and visual parity specialist.
 mode: all
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web, call_mcp_tool, list_resources, read_resource, update_steps, Read, Edit, Write, NotebookEdit, Bash, Glob, Grep, Skill, WebFetch, WebSearch]
 ---
 
 # UI specialist

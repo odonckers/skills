@@ -34,6 +34,8 @@ for role in explore worker specialist general adversarial-review ui comment-sick
 done
 ```
 
+If `rex` is on `PATH` and its skill/hooks are not yet installed, run `rex skill setup` (the `ostack` CLI runs this automatically when `rex` is detected).
+
 ### 2. Install orchestrator mode
 
 Install the generated orchestrator mode files from the single source of truth (`plugins/ostack/orchestrator/instructions.md`) for all installed harnesses (or a comma-separated subset):
@@ -44,11 +46,17 @@ node <ostack-dir>/scripts/sync-orchestrator.mjs --install all
 
 Show the user how to activate `orchestrator` in each harness from [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md).
 
-### 3. Configure per-role env vars for Rex mode (optional)
+### 3. Configure Rex layout and per-role env vars (optional)
 
-Review the defaults in [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md). To override any role in a shell profile or session, export `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and/or `OSTACK_<ROLE>_EFFORT`:
+Choose how Rex displays sub-agents by setting `OSTACK_REX_LAYOUT`:
+
+- `floating` (default): minimized floating panes inside the orchestrator's starting tab.
+- `tabs`: separate named tabs in the current Rex session.
+
+Review the role defaults in [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md). To override the layout or any role in a shell profile or session, export `OSTACK_REX_LAYOUT`, `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and/or `OSTACK_<ROLE>_EFFORT`:
 
 ```sh
+export OSTACK_REX_LAYOUT=floating   # or tabs
 export OSTACK_WORKER_HARNESS=codex
 export OSTACK_WORKER_MODEL=gpt-6.2-sol
 export OSTACK_ADVERSARIAL_REVIEW_HARNESS=antigravity
