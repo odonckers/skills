@@ -1,0 +1,31 @@
+{
+  "name": "@odonckers/ostack",
+  "version": "1.0.0",
+  "description": "Interactive native installer for ostack across Claude Code, Codex, Antigravity, OpenCode, Gemini CLI, Cursor, Copilot CLI, Amp, Pi, and OMP.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "ostack": "./dist/ostack.mjs"
+  },
+  "files": [
+    "dist/ostack.mjs"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/odonckers/skills.git",
+    "directory": "cli"
+  },
+  "homepage": "https://github.com/odonckers/skills",
+  "scripts": {
+    "build": "esbuild src/index.mjs --bundle --platform=node --format=esm --target=node22 --outfile=dist/ostack.mjs --banner:js=\"#!/usr/bin/env node\" && chmod +x dist/ostack.mjs"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.0.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

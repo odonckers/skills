@@ -15,7 +15,7 @@ function publish(tag) {
   const listed = run("gh", ["release", "list", "--repo", repo, "--exclude-drafts", "--json", "tagName", "--jq", ".[].tagName"]);
   if (listed.split("\n").includes(tag)) return;
   run("gh", ["release", "create", tag, "--repo", repo, "--verify-tag",
-    "--title", "Owen's Skills " + tag, "--notes-file", "-"],
+    "--title", "ostack " + tag, "--notes-file", "-"],
     { input: git("show", "-s", "--format=%b", tag) });
 }
 

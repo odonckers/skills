@@ -16,6 +16,8 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/catalog.mjs
+      - run: npm --prefix cli ci
+      - run: npm --prefix cli run build
       - run: npx --yes @0xff-ai/ael@0.2.0 check
       - name: Install client CLIs
         run: npm install --global @openai/codex@0.179.0 @anthropic-ai/claude-code@2.1.354 git-cliff@2.14.2

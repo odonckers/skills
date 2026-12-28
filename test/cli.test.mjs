@@ -1,0 +1,127 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { createContext, HARNESS_BY_ID, HARNESSES } from "../cli/src/harnesses.mjs";
+import { renderFormula } from "../scripts/formula.mjs";
+
+const cliBundle = new URL("../cli/dist/ostack.mjs", import.meta.url).pathname;
+
+function makeFakeBin(dir, name) {
+  const file = join(dir, name);
+  writeFileSync(
+    file,
+    `#!${process.execPath}
+const { appendFileSync } = require("node:fs");
+const args = process.argv.slice(2);
+appendFileSync(process.env.LOG_FILE, JSON.stringify(["${name}", ...args]) + "\\n");
+if (args.includes("--json")) {
+  if ("${name}" === "codex") console.log(JSON.stringify({ marketplaces: [] }));
+  else console.log(JSON.stringify([]));
+}
+`,
+    { mode: 0o755 },
+  );
+}
+
+test("all 10 harnesses are registered with unique IDs", () => {
+  assert.deepEqual(
+    HARNESSES.map((h) => h.id),
+    ["claude", "codex", "antigravity", "opencode", "gemini", "cursor", "copilot", "amp", "pi", "omp"],
+  );
+  assert.equal(HARNESS_BY_ID.size, 10);
+});
+
+test("ostack CLI installs natively into all 10 harnesses from a local checkout", (t) => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "ostack-cli-")));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+
+  const binDir = join(home, "bin");
+  mkdirSync(binDir);
+  const logFile = join(home, "calls.jsonl");
+  writeFileSync(logFile, "");
+
+  for (const bin of ["claude", "codex", "agy", "opencode", "gemini", "cursor", "copilot", "amp", "pi", "omp"]) {
+    makeFakeBin(binDir, bin);
+  }
+
+  const localRoot = join(home, "repo");
+  mkdirSync(join(localRoot, "plugins", "ostack", "skills", "ostack-mode"), { recursive: true });
+  writeFileSync(
+    join(localRoot, "plugins", "ostack", "skills", "ostack-mode", "SKILL.md"),
+    "---\nname: ostack-mode\ndescription: test\n---\nBody\n",
+  );
+
+  const env = { HOME: home, PATH: binDir, LOG_FILE: logFile };
+  const ctx = createContext({ localRoot, home, env });
+
+  for (const harness of HARNESSES) {
+    assert.equal(harness.detect(ctx), true, `${harness.id} should be detected`);
+    harness.install(ctx);
+  }
+
+  const calls = readFileSync(logFile, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map(JSON.parse)
+    .filter((c) => !c.includes("--json"));
+
+  const pluginPath = join(localRoot, "plugins", "ostack");
+  assert.deepEqual(calls, [
+    ["claude", "plugin", "marketplace", "add", localRoot],
+    ["claude", "plugin", "install", "ostack@ostack", "--scope", "user"],
+    ["codex", "plugin", "marketplace", "add", localRoot],
+    ["codex", "plugin", "add", "ostack@ostack"],
+    ["agy", "plugin", "install", pluginPath],
+    ["opencode", "plugin", "add", pluginPath],
+    ["gemini", "extensions", "install", "--path", pluginPath],
+    ["copilot", "plugin", "marketplace", "add", localRoot],
+    ["copilot", "plugin", "install", "ostack@ostack"],
+    ["amp", "skill", "add", join(pluginPath, "skills"), "--global"],
+    ["pi", "install", pluginPath],
+    ["omp", "plugin", "marketplace", "add", localRoot],
+    ["omp", "plugin", "install", "ostack@ostack", "--scope", "user"],
+  ]);
+
+  assert.ok(existsSync(join(home, ".cursor", "skills", "ostack-mode", "SKILL.md")));
+});
+
+test("bundled CLI prints version, lists harnesses, and supports dry-run", () => {
+  assert.ok(existsSync(cliBundle), "cli/dist/ostack.mjs must be built before running tests");
+  const version = spawnSync(process.execPath, [cliBundle, "--version"], { encoding: "utf8" });
+  assert.equal(version.status, 0, version.stderr);
+  assert.match(version.stdout.trim(), /^\d+\.\d+\.\d+$/);
+
+  const dry = spawnSync(
+    process.execPath,
+    [cliBundle, "--harness", "claude,codex,antigravity,opencode,gemini,cursor,copilot,amp,pi,omp", "--dry-run"],
+    { encoding: "utf8" },
+  );
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.match(dry.stdout, /claude plugin marketplace add odonckers\/skills#stable/);
+  assert.match(dry.stdout, /codex plugin marketplace add odonckers\/skills --ref stable/);
+  assert.match(dry.stdout, /agy plugin install https:\/\/github\.com\/odonckers\/skills\/tree\/stable\/plugins\/ostack/);
+  assert.match(dry.stdout, /opencode plugin add github:odonckers\/skills#stable::path:plugins\/ostack/);
+  assert.match(dry.stdout, /gemini extensions install https:\/\/github\.com\/odonckers\/skills\.git --ref stable/);
+  assert.match(dry.stdout, /copilot plugin marketplace add odonckers\/skills/);
+  assert.match(dry.stdout, /amp skill add https:\/\/github\.com\/odonckers\/skills\/tree\/stable\/plugins\/ostack\/skills --global/);
+  assert.match(dry.stdout, /omp plugin marketplace add odonckers\/skills/);
+
+  const bad = spawnSync(process.execPath, [cliBundle, "--harness", "unknown"], { encoding: "utf8" });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /Unknown harness/);
+});
+
+test("formula generator renders a valid Homebrew formula for ostack", () => {
+  const sha = "a".repeat(64);
+  const rb = renderFormula({ version: "1.2.3", sha256: sha });
+  assert.match(rb, /class Ostack < Formula/);
+  assert.match(rb, /url "https:\/\/github\.com\/odonckers\/skills\/releases\/download\/v1\.2\.3\/ostack-v1\.2\.3\.tar\.gz"/);
+  assert.match(rb, new RegExp(`sha256 "${sha}"`));
+  assert.match(rb, /depends_on "node"/);
+  assert.match(rb, /libexec\.install "ostack\.mjs"/);
+  assert.throws(() => renderFormula({ version: "bad", sha256: sha }), /Invalid version/);
+  assert.throws(() => renderFormula({ version: "1.2.3", sha256: "short" }), /Invalid sha256/);
+});

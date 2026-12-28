@@ -1,20 +1,15 @@
 {
-  "name": "odonckers-skills",
-  "description": "Owen's Skills",
+  "name": "ostack",
+  "description": "ostack",
   "owner": {
     "name": "Owen Donckers",
     "url": "https://github.com/odonckers"
   },
   "plugins": [
     {
-      "name": "docs",
-      "source": "./plugins/docs",
-      "description": "Plan, audit and restructure documentation with the information-architecture skill."
-    },
-    {
       "name": "ostack",
       "source": "./plugins/ostack",
-      "description": "Multi-harness adaptation of Lauren Tan's pstack engineering skills, playbooks, principles, and coordinator/sub-agent workflow for Claude, Codex, Antigravity, and OpenCode."
+      "description": "Multi-harness engineering workflow, playbooks, principles, and coordinator/sub-agent system for Claude, Codex, Antigravity, OpenCode, Gemini CLI, Cursor, Copilot CLI, Amp, Pi, and OMP."
     }
   ]
 }

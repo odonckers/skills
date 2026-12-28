@@ -21,8 +21,10 @@ jobs:
     needs: [verify, conventions]
     concurrency: skills-release
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,6 +33,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+          registry-url: 'https://registry.npmjs.org'
       - run: npm install --global git-cliff@2.14.2
       - name: Publish versioned marketplace and GitHub Release
         env:
@@ -40,3 +43,46 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           node scripts/release.mjs
+      - name: Build and upload ostack CLI tarball
+        id: bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin stable --tags
+          TAG="$(git describe --tags --exact-match --match 'v[0-9]*' origin/stable)"
+          VERSION="${TAG#v}"
+          git checkout "$TAG"
+          npm --prefix cli ci
+          npm --prefix cli run build
+          TARBALL="ostack-${TAG}.tar.gz"
+          tar -czf "$TARBALL" -C cli/dist ostack.mjs
+          SHA256="$(sha256sum "$TARBALL" | awk '{print $1}')"
+          gh release upload "$TAG" "$TARBALL" --clobber
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+      - name: Publish @odonckers/ostack to npm
+        run: npm --prefix cli publish --provenance --access public
+      - name: Update odonckers/homebrew-tap formula
+        if: env.TAP_DEPLOY_KEY != ''
+        env:
+          TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$TAP_DEPLOY_KEY" > ~/.ssh/tap_key
+          chmod 600 ~/.ssh/tap_key
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/tap_key -o IdentitiesOnly=yes" \
+            git clone git@github.com:odonckers/homebrew-tap.git /tmp/homebrew-tap
+          node scripts/formula.mjs \
+            --version "${{ steps.bundle.outputs.version }}" \
+            --sha256 "${{ steps.bundle.outputs.sha256 }}" \
+            --out /tmp/homebrew-tap/Formula/ostack.rb
+          git -C /tmp/homebrew-tap config user.name 'github-actions[bot]'
+          git -C /tmp/homebrew-tap config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C /tmp/homebrew-tap add Formula/ostack.rb
+          if ! git -C /tmp/homebrew-tap diff --cached --quiet; then
+            git -C /tmp/homebrew-tap commit -m "ostack ${{ steps.bundle.outputs.version }}"
+            GIT_SSH_COMMAND="ssh -i ~/.ssh/tap_key -o IdentitiesOnly=yes" \
+              git -C /tmp/homebrew-tap push origin HEAD:main
+          fi
