@@ -18,7 +18,11 @@ class Ostack < Formula
 
   def install
     libexec.install "ostack.mjs"
-    (bin/"ostack").write_env_script Formula["node"].opt_bin/"node", libexec/"ostack.mjs"
+    (bin/"ostack").write <<~EOS
+      #!/bin/bash
+      exec "#{Formula["node"].opt_bin}/node" "#{libexec}/ostack.mjs" "$@"
+    EOS
+    chmod 0755, bin/"ostack"
   end
 
   test do

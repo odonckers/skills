@@ -122,6 +122,9 @@ test("formula generator renders a valid Homebrew formula for ostack", () => {
   assert.match(rb, new RegExp(`sha256 "${sha}"`));
   assert.match(rb, /depends_on "node"/);
   assert.match(rb, /libexec\.install "ostack\.mjs"/);
+  assert.match(rb, /exec "#\{Formula\["node"\]\.opt_bin\}\/node" "#\{libexec\}\/ostack\.mjs" "\$@"/);
+  assert.match(rb, /chmod 0755, bin\/"ostack"/);
+  assert.doesNotMatch(rb, /write_env_script/);
   assert.throws(() => renderFormula({ version: "bad", sha256: sha }), /Invalid version/);
   assert.throws(() => renderFormula({ version: "1.2.3", sha256: "short" }), /Invalid sha256/);
 });
