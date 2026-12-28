@@ -144,13 +144,44 @@ test("ostack package exports OpenCode server entrypoint and reads skills/agents 
 test("orchestrator files stay in sync with single source of truth and install per harness", (t) => {
   const check = syncOrchestrator({ root: rootDir, write: false });
   assert.deepEqual(check.stale, [], `Stale orchestrator files: ${check.stale.join(", ")}`);
-  assert.equal(check.targets.length, 5);
+  assert.equal(check.targets.length, 11);
+
+  const validAgyTools = new Set([
+    "read_file",
+    "edit_file",
+    "write_file",
+    "run_command",
+    "manage_task",
+    "search_web",
+    "invoke_subagent",
+    "define_subagent",
+    "manage_subagents",
+    "send_message",
+    "update_steps",
+    "ask_question",
+    "run_workflow",
+    "schedule",
+  ]);
+
+  const checkAgyTools = (label, content) => {
+    const match = content.match(/^tools: \[([^\]]+)\]$/m);
+    assert.ok(match, `${label} must declare tools for Antigravity`);
+    const tools = match[1].split(",").map((t) => t.trim());
+    assert.ok(tools.includes("run_command"), `${label} must include run_command`);
+    for (const tool of tools) {
+      assert.ok(validAgyTools.has(tool), `${label} lists invalid Antigravity registry tool "${tool}"`);
+    }
+  };
 
   const agyOrchestrator = readFileSync(join(rootDir, "orchestrator/antigravity/orchestrator.md"), "utf8");
-  assert.match(agyOrchestrator, /^tools: \[.*run_command.*invoke_subagent.*\]$/m);
+  checkAgyTools("orchestrator/antigravity/orchestrator.md", agyOrchestrator);
+  assert.match(agyOrchestrator, /^tools: \[.*invoke_subagent.*\]$/m);
+
   for (const agentFile of readdirSync(join(rootDir, "agents")).filter((f) => f.endsWith(".md"))) {
     const content = readFileSync(join(rootDir, "agents", agentFile), "utf8");
-    assert.match(content, /^tools: \[.*run_command.*\]$/m, `${agentFile} must declare tools for Antigravity`);
+    checkAgyTools(`agents/${agentFile}`, content);
+    const claudeContent = readFileSync(join(rootDir, ".claude-plugin/agents", agentFile), "utf8");
+    assert.doesNotMatch(claudeContent, /^tools:/m, `.claude-plugin/agents/${agentFile} must omit tools for Claude Code`);
   }
 
   const tmp = mkdtempSync(join(tmpdir(), "ostack-orch-"));
@@ -159,6 +190,7 @@ test("orchestrator files stay in sync with single source of truth and install pe
   const pluginCopy = join(tmp, "ostack");
   cpSync(join(rootDir, "orchestrator"), join(pluginCopy, "orchestrator"), { recursive: true });
   cpSync(join(rootDir, "agents"), join(pluginCopy, "agents"), { recursive: true });
+  cpSync(join(rootDir, ".claude-plugin"), join(pluginCopy, ".claude-plugin"), { recursive: true });
 
   // Drift is detected immediately.
   writeFileSync(join(pluginCopy, "orchestrator/claude/orchestrator.md"), "drifted\n", "utf8");

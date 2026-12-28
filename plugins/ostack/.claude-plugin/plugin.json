@@ -6,5 +6,13 @@
     "name": "Owen Donckers",
     "url": "https://github.com/odonckers"
   },
-  "homepage": "https://github.com/odonckers/skills"
+  "homepage": "https://github.com/odonckers/skills",
+  "agents": [
+    "./.claude-plugin/agents/adversarial-review.md",
+    "./.claude-plugin/agents/comment-sicko.md",
+    "./.claude-plugin/agents/orchestrator.md",
+    "./.claude-plugin/agents/specialist.md",
+    "./.claude-plugin/agents/ui.md",
+    "./.claude-plugin/agents/worker.md"
+  ]
 }

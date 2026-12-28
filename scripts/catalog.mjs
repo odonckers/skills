@@ -36,6 +36,14 @@ for (const [plugin, description] of Object.entries(plugins)) {
   }
 
   const manifest = { name: plugin, description, version, author: owner, homepage }
+  const claudePlugin = { ...manifest }
+  if (existsSync(path + '/.claude-plugin/agents')) {
+    const claudeAgents = readdirSync(path + '/.claude-plugin/agents')
+      .filter(file => file.endsWith('.md'))
+      .sort()
+      .map(file => './.claude-plugin/agents/' + file)
+    if (claudeAgents.length) claudePlugin.agents = claudeAgents
+  }
   const codexPlugin = { ...manifest, skills: './skills/' }
   const cursorPlugin = { ...manifest, skills: './skills/' }
   const antigravityPlugin = {
@@ -60,7 +68,7 @@ for (const [plugin, description] of Object.entries(plugins)) {
     codexPlugin.hooks = './hooks/codex-hooks.json'
   }
 
-  files.set(path + '/.claude-plugin/plugin.json', manifest)
+  files.set(path + '/.claude-plugin/plugin.json', claudePlugin)
   files.set(path + '/.codex-plugin/plugin.json', codexPlugin)
   files.set(path + '/.cursor-plugin/plugin.json', cursorPlugin)
   files.set(path + '/.github/plugin/plugin.json', manifest)

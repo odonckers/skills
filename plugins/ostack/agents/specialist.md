@@ -2,7 +2,7 @@
 name: specialist
 description: Deep specialist for hard debugging, root-cause forensics, performance analysis, security and concurrency fixes, complex architecture, and escalating stuck tasks.
 mode: subagent
-tools: [read_file, edit_file, write_file, run_command, manage_task, search_web, call_mcp_tool, list_resources, read_resource, Read, Edit, Write, NotebookEdit, Bash, Glob, Grep, Skill, WebFetch, WebSearch]
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web, send_message]
 disallowedTools: [AskUserQuestion]
 permissions:
   - action: question

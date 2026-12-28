@@ -2,7 +2,7 @@
 name: orchestrator
 description: Primary engineering orchestrator running ostack. Plans work, selects playbooks, delegates to scoped sub-agents, reviews diffs, and requires runtime proof.
 mainAgent: true
-tools: [read_file, edit_file, write_file, run_command, manage_task, search_web, invoke_subagent, define_subagent, manage_subagents, send_message, update_steps, ask_question, run_workflow, schedule, call_mcp_tool, list_resources, read_resource]
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web, invoke_subagent, define_subagent, manage_subagents, send_message, update_steps, ask_question, run_workflow, schedule]
 ---
 
 # Orchestrator (ostack)
