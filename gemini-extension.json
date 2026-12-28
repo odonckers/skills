@@ -1,5 +1,5 @@
 {
   "name": "ostack",
-  "version": "1.0.0",
+  "version": "2.4.1",
   "description": "Multi-harness engineering workflow, playbooks, principles, and coordinator/sub-agent system for Claude, Codex, Antigravity, OpenCode, Gemini CLI, Cursor, Copilot CLI, Amp, Pi, and OMP."
 }
