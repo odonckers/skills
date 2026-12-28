@@ -15,44 +15,51 @@ export const HARNESS_BINARIES = {
 export const ROLES = {
   explore: {
     envPrefix: "OSTACK_EXPLORE",
-    defaultHarness: "claude",
-    defaultModel: "haiku",
+    defaultHarness: "antigravity",
+    defaultModel: "gemini-helium",
+    defaultEffort: "low",
     readOnly: true,
   },
   worker: {
     envPrefix: "OSTACK_WORKER",
-    defaultHarness: "claude",
-    defaultModel: "sonnet",
+    defaultHarness: "antigravity",
+    defaultModel: "gemini-helium",
+    defaultEffort: "medium",
     readOnly: false,
   },
   specialist: {
     envPrefix: "OSTACK_SPECIALIST",
-    defaultHarness: "claude",
-    defaultModel: "opus",
+    defaultHarness: "antigravity",
+    defaultModel: "gemini-4-carbon",
+    defaultEffort: "high",
     readOnly: false,
   },
   general: {
     envPrefix: "OSTACK_GENERAL",
     defaultHarness: "codex",
     defaultModel: "gpt-6.2-sol",
+    defaultEffort: null,
     readOnly: false,
   },
   "adversarial-review": {
     envPrefix: "OSTACK_ADVERSARIAL_REVIEW",
     defaultHarness: "codex",
-    defaultModel: "gpt-6.2-sol",
+    defaultModel: "gpt-6.3-astra",
+    defaultEffort: "high",
     readOnly: true,
   },
   ui: {
     envPrefix: "OSTACK_UI",
-    defaultHarness: "antigravity",
-    defaultModel: "gemini-4-neon-medium",
+    defaultHarness: "codex",
+    defaultModel: "gpt-6.3-astra",
+    defaultEffort: "medium",
     readOnly: false,
   },
   "comment-sicko": {
     envPrefix: "OSTACK_COMMENT_SICKO",
-    defaultHarness: "claude",
-    defaultModel: "sonnet",
+    defaultHarness: "antigravity",
+    defaultModel: "gemini-helium",
+    defaultEffort: "medium",
     readOnly: false,
   },
 };
@@ -80,8 +87,10 @@ export function resolveRoleConfig(role, env = process.env) {
 
   const harnessVar = `${spec.envPrefix}_HARNESS`;
   const modelVar = `${spec.envPrefix}_MODEL`;
+  const effortVar = `${spec.envPrefix}_EFFORT`;
   const rawHarness = env[harnessVar]?.trim();
   const rawModel = env[modelVar]?.trim();
+  const rawEffort = env[effortVar]?.trim();
 
   const harness = rawHarness ? rawHarness.toLowerCase() : spec.defaultHarness;
   if (!VALID_HARNESSES.includes(harness)) {
@@ -93,16 +102,25 @@ export function resolveRoleConfig(role, env = process.env) {
   // If the user switched harnesses without setting an explicit model override,
   // omit --model so the target harness uses its own default rather than a model
   // slug from another provider.
-  const model = rawModel || (harness === spec.defaultHarness ? spec.defaultModel : null);
+  let model = rawModel || (harness === spec.defaultHarness ? spec.defaultModel : null);
+  let effort = rawEffort || (!rawModel && harness === spec.defaultHarness ? spec.defaultEffort : null);
+
+  if (model && (harness === "antigravity" || harness === "codex") && model.includes("#")) {
+    const [baseModel, inlineEffort] = model.split("#", 2);
+    model = baseModel;
+    if (!rawEffort && inlineEffort) effort = inlineEffort;
+  }
 
   return {
     role,
     harness,
     binary: HARNESS_BINARIES[harness],
     model,
+    effort,
     readOnly: spec.readOnly,
     harnessVar,
     modelVar,
+    effortVar,
   };
 }
 
@@ -117,7 +135,7 @@ export function assertHarnessCli(config, pathEnv = process.env.PATH || "") {
 }
 
 export function buildLaunchSpec(config, { prompt, resultFile, workdir }) {
-  const { harness, binary, model, readOnly, role } = config;
+  const { harness, binary, model, effort, readOnly, role } = config;
 
   if (harness === "claude") {
     const args = ["-p", "--permission-mode", "bypassPermissions", "--no-session-persistence"];
@@ -129,6 +147,7 @@ export function buildLaunchSpec(config, { prompt, resultFile, workdir }) {
   if (harness === "codex") {
     const args = ["exec", "--ephemeral"];
     if (model) args.push("-m", model);
+    if (effort) args.push("--effort", effort);
     if (readOnly) {
       args.push("-s", "read-only");
     } else {
@@ -143,6 +162,7 @@ export function buildLaunchSpec(config, { prompt, resultFile, workdir }) {
   if (harness === "antigravity") {
     const args = [];
     if (model) args.push("--model", model);
+    if (effort) args.push("--effort", effort);
     if (readOnly) args.push("--mode", "plan");
     args.push("--dangerously-skip-permissions", "-p", prompt);
     return { command: binary, args, stdin: null, captureToResultFile: true };
@@ -150,7 +170,10 @@ export function buildLaunchSpec(config, { prompt, resultFile, workdir }) {
 
   if (harness === "opencode") {
     const args = ["run", "--agent", role, "--auto", "--archived"];
-    if (model) args.push("--model", model);
+    if (model) {
+      const ocModel = effort && !model.includes("#") ? `${model}#${effort}` : model;
+      args.push("--model", ocModel);
+    }
     args.push(prompt);
     return { command: binary, args, stdin: null, captureToResultFile: true };
   }

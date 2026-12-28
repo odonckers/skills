@@ -1,15 +1,15 @@
 ---
 title: Agents and Rex tabs
-description: Reference for ostack's coordinator mode, 7 delegated sub-agent roles, Rex tab orchestration, native fallback mode, and parallel worktree isolation across four harnesses.
+description: Reference for ostack's orchestrator mode, 7 delegated sub-agent roles, Rex tab orchestration, native fallback mode, and parallel worktree isolation across four harnesses.
 sidebar:
   label: Agents & Rex tabs
 ---
 
-In `ostack`, **`coordinator`** is the orchestrator: it plans, selects playbooks, splits work into roles, launches sub-agents, reviews diffs and verification evidence, and cleans up. It delegates role work across **7 specialized roles** rather than doing everything in one context window.
+In `ostack`, **`orchestrator`** is the engineering lead: it plans, selects playbooks, splits work into roles, launches sub-agents, reviews diffs and verification evidence, and cleans up. It delegates role work across **7 specialized roles** rather than doing everything in one context window.
 
 ## Sub-agent modes: Rex vs. native fallback
 
-At the start of a run, `coordinator` checks for a live Rex session once:
+At the start of a run, `orchestrator` checks for a live Rex session once:
 
 ```bash
 command -v rex >/dev/null 2>&1 && rex whoami --json >/dev/null 2>&1
@@ -22,15 +22,15 @@ It announces the chosen mode in one line before delegating:
 
 ### Rex mode
 
-When `rex` is on `PATH` with a live session, each delegated role runs in its own named Rex tab (`<role>: <short-task>`) using the harness CLI and model resolved from `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL` via `plugins/ostack/scripts/run-role.mjs`.
+When `rex` is on `PATH` with a live session, each delegated role runs in its own named Rex tab (`<role>: <short-task>`) using the harness CLI, model, and effort resolved from `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and `OSTACK_<ROLE>_EFFORT` via `plugins/ostack/scripts/run-role.mjs`.
 
 - **Fail fast**: Preflight (`run-role.mjs --check --role <role>`) fails loudly if a variable names an unknown harness or the harness CLI is missing from `PATH`. Rex mode never silently falls back to native sub-agents.
-- **Dedicated result handoff**: Each sub-agent writes its final structured report to a per-tab `.result.md` file (and `run-role.mjs` captures stdout if the agent only printed there). `coordinator` reads the result file instead of scraping terminal scrollback.
-- **Strict tab lifecycle**: `coordinator` tracks `(role, task, window_id, block_id, status, result_file)` for every tab, closes each tab (`rex window close <window_id>`) as soon as its result is collected and no follow-up is expected, and closes all remaining tabs before ending a run (including on failure or cancellation).
+- **Dedicated result handoff**: Each sub-agent writes its final structured report to a per-tab `.result.md` file (and `run-role.mjs` captures stdout if the agent only printed there). `orchestrator` reads the result file instead of scraping terminal scrollback.
+- **Strict tab lifecycle**: `orchestrator` tracks `(role, task, window_id, block_id, status, result_file)` for every tab, closes each tab (`rex window close <window_id>`) as soon as its result is collected and no follow-up is expected, and closes all remaining tabs before ending a run (including on failure or cancellation).
 
 ### Native fallback mode
 
-When `rex` is unavailable or has no live session, `coordinator` delegates using the active harness's native sub-agent tool:
+When `rex` is unavailable or has no live session, `orchestrator` delegates using the active harness's native sub-agent tool:
 
 | Harness | Native sub-agent mechanism |
 | --- | --- |
@@ -43,20 +43,22 @@ In fallback mode, `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL` do not apply
 
 ## The 7 delegated roles
 
+Recommended primary agent defaults (`orchestrator`, plus built-in `build` and `plan`): `antigravity` / `gemini-4-neon` (`high` effort).
+
 | Role | Default harness / model (Rex) | Access | Purpose |
 | --- | --- | --- | --- |
-| `explore` | `claude` / `haiku` | Read-only | Fast codebase and web discovery, `how`, `why`, blast-radius scanning, and `recall` mining. |
-| `worker` | `claude` / `sonnet` | Read/write | Well-scoped features, mechanical refactors, test runs, verification lanes, and `swarm` slices. |
-| `specialist` | `claude` / `opus` | Read/write | Deep debugging, root-cause forensics, performance analysis, security/concurrency invariants, and escalating failed `worker` attempts. |
+| `explore` | `antigravity` / `gemini-helium` (`low`) | Read-only | Fast codebase and web discovery, `how`, `why`, blast-radius scanning, and `recall` mining. |
+| `worker` | `antigravity` / `gemini-helium` (`medium`) | Read/write | Well-scoped features, mechanical refactors, test runs, verification lanes, and `swarm` slices. |
+| `specialist` | `antigravity` / `gemini-4-carbon` (`high`) | Read/write | Deep debugging, root-cause forensics, performance analysis, security/concurrency invariants, and escalating failed `worker` attempts. |
 | `general` | `codex` / `gpt-6.2-sol` | Read/write | Cross-family multi-step implementation/research and competing `arena` arms. |
-| `adversarial-review` | `codex` / `gpt-6.2-sol` | Read-only | Independent cross-family `interrogate` adversary, `arena` cross-judge, and mandatory review gates (edit tools denied). |
-| `ui` | `antigravity` / `gemini-4-neon-medium` | Read/write | UI layout, visual design, modeling, motion graphics, and visual parity work. |
-| `comment-sicko` | `claude` / `sonnet` | Read/write | Comment and suppression auditor invoked through `no-comments`. |
+| `adversarial-review` | `codex` / `gpt-6.3-astra` (`high`) | Read-only | Independent cross-family `interrogate` adversary, `arena` cross-judge, and mandatory review gates (edit tools denied). |
+| `ui` | `codex` / `gpt-6.3-astra` (`medium`) | Read/write | UI layout, visual design, modeling, motion graphics, and visual parity work. |
+| `comment-sicko` | `antigravity` / `gemini-helium` (`medium`) | Read/write | Comment and suppression auditor invoked through `no-comments`. |
 
 ## Delegation & isolation rules
 
-- **Scoped to one job**: Every sub-agent receives a single goal, exact file pointers, the required output, and explicit do-not-touch boundaries — never the coordinator's full conversation history.
+- **Scoped to one job**: Every sub-agent receives a single goal, exact file pointers, the required output, and explicit do-not-touch boundaries — never the orchestrator's full conversation history.
 - **Escalation**: Start well-scoped implementation and verification on `worker`; escalate to `specialist` for deep debugging, performance, security/data invariants, or whenever a `worker` attempt fails its check.
 - **Fresh sub-agents by default**: Retries, fix rounds, follow-ups, and next queue items start a fresh sub-agent with the original brief, later directives, and prior report. Reuse an existing tab or child only when its state (worktree, uncommitted edits, or running process) is costly to move.
-- **Parallel writer isolation**: Whenever two or more sub-agents write files concurrently, `coordinator` assigns disjoint file ownership or creates one git worktree per writer (`git worktree add <path> -b <branch> <base-ref>`), verifies `pwd` and `HEAD` before writing, and removes finished worktrees after verification.
-- **Ownership**: `coordinator` owns every sub-agent's output — it reviews the result file and diff itself and writes its own summary.
+- **Parallel writer isolation**: Whenever two or more sub-agents write files concurrently, `orchestrator` assigns disjoint file ownership or creates one git worktree per writer (`git worktree add <path> -b <branch> <base-ref>`), verifies `pwd` and `HEAD` before writing, and removes finished worktrees after verification.
+- **Ownership**: `orchestrator` owns every sub-agent's output — it reviews the result file and diff itself and writes its own summary.

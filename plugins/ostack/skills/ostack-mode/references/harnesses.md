@@ -1,10 +1,10 @@
-# Harnesses, Rex tabs, and coordinator setup
+# Harnesses, Rex tabs, and orchestrator setup
 
-This is the single reference for launching `ostack` sub-agents (in Rex mode or native fallback mode) and setting up `coordinator` mode across all supported harnesses.
+This is the single reference for launching `ostack` sub-agents (in Rex mode or native fallback mode) and setting up `orchestrator` mode across all supported harnesses.
 
 ## 1. Detect sub-agent mode once at run start
 
-Run this check once at the beginning of a coordinator run:
+Run this check once at the beginning of an orchestrator run:
 
 ```sh
 command -v rex >/dev/null 2>&1 && rex whoami --json >/dev/null 2>&1
@@ -21,21 +21,23 @@ Do not silently fall back to native sub-agents when Rex mode is active and a rol
 
 ## 2. Roles, environment variables, and defaults (Rex mode)
 
-Each role has one environment variable pair: `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL`.
+Each role has an environment variable group: `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and optional `OSTACK_<ROLE>_EFFORT` (you can also pass `<model>#<effort>` in `OSTACK_<ROLE>_MODEL`).
 
 Valid values for `OSTACK_<ROLE>_HARNESS`: `claude`, `codex`, `antigravity`, `opencode`.
 
-| Role | Harness env var | Model env var | Default harness | Default model | Access |
-| --- | --- | --- | --- | --- | --- |
-| `explore` | `OSTACK_EXPLORE_HARNESS` | `OSTACK_EXPLORE_MODEL` | `claude` | `haiku` | Read-only |
-| `worker` | `OSTACK_WORKER_HARNESS` | `OSTACK_WORKER_MODEL` | `claude` | `sonnet` | Read/write |
-| `specialist` | `OSTACK_SPECIALIST_HARNESS` | `OSTACK_SPECIALIST_MODEL` | `claude` | `opus` | Read/write |
-| `general` | `OSTACK_GENERAL_HARNESS` | `OSTACK_GENERAL_MODEL` | `codex` | `gpt-6.2-sol` | Read/write |
-| `adversarial-review` | `OSTACK_ADVERSARIAL_REVIEW_HARNESS` | `OSTACK_ADVERSARIAL_REVIEW_MODEL` | `codex` | `gpt-6.2-sol` | Read-only |
-| `ui` | `OSTACK_UI_HARNESS` | `OSTACK_UI_MODEL` | `antigravity` | `gemini-4-neon-medium` | Read/write |
-| `comment-sicko` | `OSTACK_COMMENT_SICKO_HARNESS` | `OSTACK_COMMENT_SICKO_MODEL` | `claude` | `sonnet` | Read/write |
+Recommended primary agent defaults (`orchestrator`, plus built-in `build` and `plan`): `antigravity` / `gemini-4-neon` (`high` effort).
 
-If `OSTACK_<ROLE>_HARNESS` is overridden to a different harness without setting `OSTACK_<ROLE>_MODEL`, `--model` is omitted so the selected harness uses its own configured default model rather than a model name from another harness.
+| Role | Harness env var | Model env var | Default harness | Default model | Default effort | Access |
+| --- | --- | --- | --- | --- | --- | --- |
+| `explore` | `OSTACK_EXPLORE_HARNESS` | `OSTACK_EXPLORE_MODEL` | `antigravity` | `gemini-helium` | `low` | Read-only |
+| `worker` | `OSTACK_WORKER_HARNESS` | `OSTACK_WORKER_MODEL` | `antigravity` | `gemini-helium` | `medium` | Read/write |
+| `specialist` | `OSTACK_SPECIALIST_HARNESS` | `OSTACK_SPECIALIST_MODEL` | `antigravity` | `gemini-4-carbon` | `high` | Read/write |
+| `general` | `OSTACK_GENERAL_HARNESS` | `OSTACK_GENERAL_MODEL` | `codex` | `gpt-6.2-sol` | — | Read/write |
+| `adversarial-review` | `OSTACK_ADVERSARIAL_REVIEW_HARNESS` | `OSTACK_ADVERSARIAL_REVIEW_MODEL` | `codex` | `gpt-6.3-astra` | `high` | Read-only |
+| `ui` | `OSTACK_UI_HARNESS` | `OSTACK_UI_MODEL` | `codex` | `gpt-6.3-astra` | `medium` | Read/write |
+| `comment-sicko` | `OSTACK_COMMENT_SICKO_HARNESS` | `OSTACK_COMMENT_SICKO_MODEL` | `antigravity` | `gemini-helium` | `medium` | Read/write |
+
+If `OSTACK_<ROLE>_HARNESS` is overridden to a different harness without setting `OSTACK_<ROLE>_MODEL`, `--model` and `--effort` are omitted so the selected harness uses its own configured defaults rather than a model name from another harness.
 
 ## 3. Harness launch command map (Rex mode)
 
@@ -44,13 +46,13 @@ Every non-interactive launch template is kept here and mirrored in `plugins/osta
 | Harness | CLI binary | Write role command template | Read-only role command template (`explore`, `adversarial-review`) |
 | --- | --- | --- | --- |
 | `claude` | `claude` | `claude -p --model <model> --permission-mode bypassPermissions --no-session-persistence < <prompt-file>` | `claude -p --model <model> --permission-mode bypassPermissions --disallowedTools Edit,Write,NotebookEdit --no-session-persistence < <prompt-file>` |
-| `codex` | `codex` | `codex exec -m <model> --approve-for-me --ephemeral -C <workdir> -o <result-file> - < <prompt-file>` | `codex exec -m <model> -s read-only --ephemeral -C <workdir> -o <result-file> - < <prompt-file>` |
-| `antigravity` | `agy` | `agy --model <model> --dangerously-skip-permissions -p "<prompt>"` | `agy --model <model> --mode plan --dangerously-skip-permissions -p "<prompt>"` |
+| `codex` | `codex` | `codex exec -m <model> [--effort <effort>] --approve-for-me --ephemeral -C <workdir> -o <result-file> - < <prompt-file>` | `codex exec -m <model> [--effort <effort>] -s read-only --ephemeral -C <workdir> -o <result-file> - < <prompt-file>` |
+| `antigravity` | `agy` | `agy --model <model> [--effort <effort>] --dangerously-skip-permissions -p "<prompt>"` | `agy --model <model> [--effort <effort>] --mode plan --dangerously-skip-permissions -p "<prompt>"` |
 | `opencode` | `opencode` | `opencode run --agent <role> --model <model> --auto --archived "<prompt>"` | `opencode run --agent <role> --model <model> --auto --archived "<prompt>"` |
 
 Notes:
-- For `antigravity`, `-p` consumes the next argument as the prompt, so `--model` and other flags must precede `-p`.
-- For `opencode`, passing `--agent <role>` prevents inheriting `default_agent: coordinator` and enforces role permissions such as `edit: deny` on `adversarial-review`.
+- For `antigravity`, `-p` consumes the next argument as the prompt, so `--model`, `--effort`, and other flags must precede `-p`.
+- For `opencode`, passing `--agent <role>` prevents inheriting `default_agent: orchestrator` and enforces role permissions such as `edit: deny` on `adversarial-review`.
 - Omit `--model` / `-m` when no model is resolved (for example, when `OSTACK_<ROLE>_HARNESS` is switched without setting `OSTACK_<ROLE>_MODEL`).
 - Use `node <ostack-dir>/scripts/run-role.mjs --check --role <role>` before opening a Rex tab to fail fast if the harness name is invalid or its CLI binary is missing from `PATH`.
 - Run sub-agents via `node <ostack-dir>/scripts/run-role.mjs --role <role> --prompt-file <prompt-file> --result-file <result-file> --workdir <workdir>` inside each Rex tab to avoid shell-quoting issues, stream live output to the tab, and guarantee the result file is written.
@@ -73,7 +75,7 @@ Name every tab `<role>: <short-task>` and record its `window_id` and `block_id`:
 
 ```sh
 created=$(rex window new "<role>: <short-task>" -c "$WORKDIR" --focus=false --keep-open --json \
-  --env "OSTACK_<ROLE>_HARNESS" --env "OSTACK_<ROLE>_MODEL" -- \
+  --env "OSTACK_<ROLE>_HARNESS" --env "OSTACK_<ROLE>_MODEL" --env "OSTACK_<ROLE>_EFFORT" -- \
   node "<ostack-dir>/scripts/run-role.mjs" \
     --role "<role>" \
     --prompt-file "$PROMPT_FILE" \
@@ -83,11 +85,11 @@ window_id=$(printf '%s' "$created" | jq -er '.window_id')
 block_id=$(printf '%s' "$created" | jq -er '.block_ids[0]')
 ```
 
-Passing `--env OSTACK_<ROLE>_HARNESS --env OSTACK_<ROLE>_MODEL` forwards session-scoped overrides into the new Rex tab (and is a no-op when unset).
+Passing `--env OSTACK_<ROLE>_HARNESS --env OSTACK_<ROLE>_MODEL --env OSTACK_<ROLE>_EFFORT` forwards session-scoped overrides into the new Rex tab (and is a no-op when unset).
 
 ### Track open tabs
 
-Keep a live ledger of every tab you open (`role`, `task`, `window_id`, `block_id`, `status`, `result_file`) in coordinator state (or `.audit/ostack-runs/<run-id>/tabs.tsv`). Inspect live tabs at any time with:
+Keep a live ledger of every tab you open (`role`, `task`, `window_id`, `block_id`, `status`, `result_file`) in orchestrator state (or `.audit/ostack-runs/<run-id>/tabs.tsv`). Inspect live tabs at any time with:
 
 ```sh
 rex window ls --json
@@ -137,23 +139,23 @@ When `rex` is not on `PATH` or has no live session, delegate with the active har
 | `antigravity` | `invoke_subagent` (and `define_subagent` for custom roles) | `invoke_subagent({ TypeName: "<role>\|research\|self", Role: "<role>: <short-task>", Prompt: "<brief>" })` |
 | `opencode` | `subagent` tool | `subagent({ agent: "<role>", description: "<role>: <short-task>", prompt: "<brief>" })` (omit `model` to use `agents.<id>.model` from `opencode.jsonc`; omit `sessionID` for a fresh child) |
 
-## 6. Coordinator mode setup map
+## 6. Orchestrator mode setup map
 
-All four coordinator files are generated from one source of truth: `plugins/ostack/coordinator/instructions.md`.
+All four orchestrator files are generated from one source of truth: `plugins/ostack/orchestrator/instructions.md`.
 
 Regenerate or verify them with:
 
 ```sh
-node plugins/ostack/scripts/sync-coordinator.mjs --write
-node plugins/ostack/scripts/sync-coordinator.mjs --install all
+node plugins/ostack/scripts/sync-orchestrator.mjs --write
+node plugins/ostack/scripts/sync-orchestrator.mjs --install all
 ```
 
 | Harness | Mechanism | Generated file in repo | Install target | How to activate / switch into it |
 | --- | --- | --- | --- | --- |
-| `claude` | Custom agent (Markdown + YAML frontmatter) | `plugins/ostack/coordinator/claude/coordinator.md` (and bundled `plugins/ostack/agents/coordinator.md`) | `~/.claude/agents/coordinator.md` (or `.claude/agents/coordinator.md`) | `claude --agent coordinator` (or `claude --agent ostack:coordinator` when installed as a plugin; or `"agent": "coordinator"` in `~/.claude/settings.json`) |
-| `codex` | Config profile (`developer_instructions`) | `plugins/ostack/coordinator/codex/coordinator.config.toml` | `$CODEX_HOME/coordinator.config.toml` (default `~/.codex/coordinator.config.toml`) | `codex --profile coordinator` (or `codex -p coordinator`) |
-| `antigravity` | Custom main agent (`mainAgent: true`) | `plugins/ostack/coordinator/antigravity/coordinator.md` | `~/.gemini/config/agents/coordinator.md` (or `.agents/agents/coordinator.md`) | `agy --agent coordinator` (or `/agents` in the TUI and select `coordinator`) |
-| `opencode` | Primary agent (`mode: primary`) | `plugins/ostack/coordinator/opencode/coordinator.md` (and plugin-registered `plugins/ostack/agents/coordinator.md`) | `~/.config/opencode/agents/coordinator.md` (or registered automatically via `plugins/ostack/index.js`) | `opencode --agent coordinator`, Tab key in TUI, or `"default_agent": "coordinator"` in `~/.config/opencode/opencode.jsonc` |
+| `claude` | Custom agent (Markdown + YAML frontmatter) | `plugins/ostack/orchestrator/claude/orchestrator.md` (and bundled `plugins/ostack/agents/orchestrator.md`) | `~/.claude/agents/orchestrator.md` (or `.claude/agents/orchestrator.md`) | `claude --agent orchestrator` (or `claude --agent ostack:orchestrator` when installed as a plugin; or `"agent": "orchestrator"` in `~/.claude/settings.json`) |
+| `codex` | Config profile (`developer_instructions`) | `plugins/ostack/orchestrator/codex/orchestrator.config.toml` | `$CODEX_HOME/orchestrator.config.toml` (default `~/.codex/orchestrator.config.toml`) | `codex --profile orchestrator` (or `codex -p orchestrator`) |
+| `antigravity` | Custom main agent (`mainAgent: true`) | `plugins/ostack/orchestrator/antigravity/orchestrator.md` | `~/.gemini/config/agents/orchestrator.md` (or `.agents/agents/orchestrator.md`) | `agy --agent orchestrator` (or `/agents` in the TUI and select `orchestrator`) |
+| `opencode` | Primary agent (`mode: primary`) | `plugins/ostack/orchestrator/opencode/orchestrator.md` (and plugin-registered `plugins/ostack/agents/orchestrator.md`) | `~/.config/opencode/agents/orchestrator.md` (or registered automatically via `plugins/ostack/index.js`) | `opencode --agent orchestrator`, Tab key in TUI, or `"default_agent": "orchestrator"` in `~/.config/opencode/opencode.jsonc` |
 
 ## 7. Shared runtime conventions
 

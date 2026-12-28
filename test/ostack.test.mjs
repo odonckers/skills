@@ -13,7 +13,7 @@ import {
   runRole,
   VALID_HARNESSES,
 } from "../plugins/ostack/scripts/run-role.mjs";
-import { installCoordinator, syncCoordinator } from "../plugins/ostack/scripts/sync-coordinator.mjs";
+import { installOrchestrator, syncOrchestrator } from "../plugins/ostack/scripts/sync-orchestrator.mjs";
 
 const root = new URL("../plugins/ostack/", import.meta.url);
 const rootDir = new URL(".", root).pathname;
@@ -86,18 +86,18 @@ test("registers all 60 ostack skills with exact directory IDs and autoinvoke fla
   assert.equal(skills.get("ostack-help").autoinvoke, false);
 });
 
-test("registers coordinator and role subagents without overriding existing registrations", async () => {
+test("registers orchestrator and role subagents without overriding existing registrations", async () => {
   const { agents } = await runSetup();
   assert.deepEqual(
     [...agents.keys()].sort(),
-    ["adversarial-review", "comment-sicko", "coordinator", "specialist", "ui", "worker"],
+    ["adversarial-review", "comment-sicko", "orchestrator", "specialist", "ui", "worker"],
   );
 
-  const coordinator = agents.get("coordinator");
-  assert.equal(coordinator.mode, "primary");
-  assert.ok(!coordinator.instructions.includes("{{OSTACK_SKILLS_DIR}}"));
-  assert.ok(coordinator.instructions.includes("skills/ostack-mode/worker.md"));
-  assert.ok(coordinator.instructions.includes("skills/ostack-mode/references/harnesses.md"));
+  const orchestrator = agents.get("orchestrator");
+  assert.equal(orchestrator.mode, "primary");
+  assert.ok(!orchestrator.instructions.includes("{{OSTACK_SKILLS_DIR}}"));
+  assert.ok(orchestrator.instructions.includes("skills/ostack-mode/worker.md"));
+  assert.ok(orchestrator.instructions.includes("skills/ostack-mode/references/harnesses.md"));
 
   const reviewer = agents.get("adversarial-review");
   assert.equal(reviewer.mode, "subagent");
@@ -141,40 +141,40 @@ test("ostack package exports OpenCode server entrypoint and reads skills/agents 
   assert.ok(existsSync(join(rootDir, "README.md")));
 });
 
-test("coordinator files stay in sync with single source of truth and install per harness", (t) => {
-  const check = syncCoordinator({ root: rootDir, write: false });
-  assert.deepEqual(check.stale, [], `Stale coordinator files: ${check.stale.join(", ")}`);
+test("orchestrator files stay in sync with single source of truth and install per harness", (t) => {
+  const check = syncOrchestrator({ root: rootDir, write: false });
+  assert.deepEqual(check.stale, [], `Stale orchestrator files: ${check.stale.join(", ")}`);
   assert.equal(check.targets.length, 5);
 
-  const tmp = mkdtempSync(join(tmpdir(), "ostack-coord-"));
+  const tmp = mkdtempSync(join(tmpdir(), "ostack-orch-"));
   t.after(() => rmSync(tmp, { recursive: true, force: true }));
 
   const pluginCopy = join(tmp, "ostack");
-  cpSync(join(rootDir, "coordinator"), join(pluginCopy, "coordinator"), { recursive: true });
+  cpSync(join(rootDir, "orchestrator"), join(pluginCopy, "orchestrator"), { recursive: true });
   cpSync(join(rootDir, "agents"), join(pluginCopy, "agents"), { recursive: true });
 
   // Drift is detected immediately.
-  writeFileSync(join(pluginCopy, "coordinator/claude/coordinator.md"), "drifted\n", "utf8");
-  const drifted = syncCoordinator({ root: pluginCopy, write: false });
-  assert.deepEqual(drifted.stale, ["coordinator/claude/coordinator.md"]);
+  writeFileSync(join(pluginCopy, "orchestrator/claude/orchestrator.md"), "drifted\n", "utf8");
+  const drifted = syncOrchestrator({ root: pluginCopy, write: false });
+  assert.deepEqual(drifted.stale, ["orchestrator/claude/orchestrator.md"]);
 
   // --write restores parity.
-  syncCoordinator({ root: pluginCopy, write: true });
-  assert.deepEqual(syncCoordinator({ root: pluginCopy, write: false }).stale, []);
+  syncOrchestrator({ root: pluginCopy, write: true });
+  assert.deepEqual(syncOrchestrator({ root: pluginCopy, write: false }).stale, []);
 
   // Install links all four harnesses cleanly into target home.
   const home = join(tmp, "home");
-  const installed = installCoordinator({ root: pluginCopy, home, codexHome: join(home, ".codex") });
+  const installed = installOrchestrator({ root: pluginCopy, home, codexHome: join(home, ".codex") });
   assert.deepEqual(
     installed.map((i) => i.harness),
     ["claude", "codex", "antigravity", "opencode"],
   );
   for (const item of installed) {
     assert.ok(lstatSync(item.dest).isSymbolicLink(), `${item.harness} should install a symlink`);
-    assert.ok(readFileSync(item.dest, "utf8").includes("# Coordinator (ostack)"));
+    assert.ok(readFileSync(item.dest, "utf8").includes("# Orchestrator (ostack)"));
   }
   assert.throws(
-    () => installCoordinator({ root: pluginCopy, home, harnesses: ["unknown"] }),
+    () => installOrchestrator({ root: pluginCopy, home, harnesses: ["unknown"] }),
     /Unknown harness/,
   );
 });
@@ -186,14 +186,28 @@ test("run-role resolves all 7 roles, env var overrides, and fails fast on miscon
   );
   assert.deepEqual(VALID_HARNESSES, ["claude", "codex", "antigravity", "opencode"]);
 
-  // Defaults resolve cleanly for every role.
-  for (const role of Object.keys(ROLES)) {
-    const cfg = resolveRoleConfig(role, {});
-    assert.equal(cfg.role, role);
-    assert.ok(VALID_HARNESSES.includes(cfg.harness));
-    assert.equal(cfg.binary, HARNESS_BINARIES[cfg.harness]);
-    assert.ok(cfg.model);
-  }
+  // Defaults resolve cleanly for every role with expected native harnesses and models.
+  assert.deepEqual(
+    Object.fromEntries(
+      Object.keys(ROLES).map((role) => {
+        const cfg = resolveRoleConfig(role, {});
+        assert.equal(cfg.role, role);
+        assert.ok(VALID_HARNESSES.includes(cfg.harness));
+        assert.equal(cfg.binary, HARNESS_BINARIES[cfg.harness]);
+        assert.ok(cfg.model);
+        return [role, { harness: cfg.harness, model: cfg.model, effort: cfg.effort }];
+      }),
+    ),
+    {
+      explore: { harness: "antigravity", model: "gemini-helium", effort: "low" },
+      worker: { harness: "antigravity", model: "gemini-helium", effort: "medium" },
+      specialist: { harness: "antigravity", model: "gemini-4-carbon", effort: "high" },
+      general: { harness: "codex", model: "gpt-6.2-sol", effort: null },
+      "adversarial-review": { harness: "codex", model: "gpt-6.3-astra", effort: "high" },
+      ui: { harness: "codex", model: "gpt-6.3-astra", effort: "medium" },
+      "comment-sicko": { harness: "antigravity", model: "gemini-helium", effort: "medium" },
+    },
+  );
 
   // Explicit harness + model override.
   const overridden = resolveRoleConfig("worker", {
@@ -202,22 +216,25 @@ test("run-role resolves all 7 roles, env var overrides, and fails fast on miscon
   });
   assert.equal(overridden.harness, "codex");
   assert.equal(overridden.model, "gpt-6.2-sol");
+  assert.equal(overridden.effort, null);
 
-  // Harness override without model clears the previous harness's default model.
+  // Harness override without model clears the previous harness's default model and effort.
   const harnessOnly = resolveRoleConfig("worker", {
     OSTACK_WORKER_HARNESS: "codex",
   });
   assert.equal(harnessOnly.harness, "codex");
   assert.equal(harnessOnly.model, null);
+  assert.equal(harnessOnly.effort, null);
 
-  // Hyphenated roles map to uppercase underscore env vars.
+  // Hyphenated roles map to uppercase underscore env vars and parse inline #effort.
   const reviewer = resolveRoleConfig("adversarial-review", {
     OSTACK_ADVERSARIAL_REVIEW_HARNESS: "antigravity",
-    OSTACK_ADVERSARIAL_REVIEW_MODEL: "gemini-4-neon-high",
+    OSTACK_ADVERSARIAL_REVIEW_MODEL: "gemini-4-neon#high",
   });
   assert.equal(reviewer.harness, "antigravity");
   assert.equal(reviewer.binary, "agy");
-  assert.equal(reviewer.model, "gemini-4-neon-high");
+  assert.equal(reviewer.model, "gemini-4-neon");
+  assert.equal(reviewer.effort, "high");
   assert.equal(reviewer.readOnly, true);
 
   // Unknown harness fails fast loudly.
@@ -255,30 +272,31 @@ test("buildLaunchSpec formats flags for all four harnesses and read-only vs writ
   assert.ok(claudeRead.args.includes("Edit,Write,NotebookEdit"));
 
   const codexRead = buildLaunchSpec(
-    resolveRoleConfig("adversarial-review", { OSTACK_ADVERSARIAL_REVIEW_HARNESS: "codex", OSTACK_ADVERSARIAL_REVIEW_MODEL: "gpt-6.2-sol" }),
+    resolveRoleConfig("adversarial-review", {}),
     { prompt: "review", resultFile: "/tmp/rev.md", workdir: "/repo" },
   );
   assert.equal(codexRead.command, "codex");
   assert.deepEqual(codexRead.args, [
-    "exec", "--ephemeral", "-m", "gpt-6.2-sol", "-s", "read-only", "-C", "/repo", "-o", "/tmp/rev.md", "-",
+    "exec", "--ephemeral", "-m", "gpt-6.3-astra", "--effort", "high", "-s", "read-only", "-C", "/repo", "-o", "/tmp/rev.md", "-",
   ]);
   assert.equal(codexRead.stdin, "review");
 
   const codexWrite = buildLaunchSpec(
-    resolveRoleConfig("general", { OSTACK_GENERAL_HARNESS: "codex", OSTACK_GENERAL_MODEL: "gpt-6.2-sol" }),
+    resolveRoleConfig("general", {}),
     { prompt: "build", resultFile: "/tmp/gen.md", workdir: "/repo" },
   );
   assert.ok(codexWrite.args.includes("--approve-for-me"));
   assert.ok(!codexWrite.args.includes("read-only"));
+  assert.ok(!codexWrite.args.includes("--effort"));
 
-  // Antigravity requires --model before -p <prompt>.
+  // Antigravity requires --model and --effort before -p <prompt>.
   const agyRead = buildLaunchSpec(
-    resolveRoleConfig("explore", { OSTACK_EXPLORE_HARNESS: "antigravity", OSTACK_EXPLORE_MODEL: "gemini-4-hydrogen-low" }),
+    resolveRoleConfig("explore", {}),
     { prompt: "scan", resultFile: "/tmp/agy.md", workdir: "/repo" },
   );
   assert.equal(agyRead.command, "agy");
   assert.deepEqual(agyRead.args, [
-    "--model", "gemini-4-hydrogen-low", "--mode", "plan", "--dangerously-skip-permissions", "-p", "scan",
+    "--model", "gemini-helium", "--effort", "low", "--mode", "plan", "--dangerously-skip-permissions", "-p", "scan",
   ]);
 
   const ocWrite = buildLaunchSpec(
@@ -296,7 +314,7 @@ test("runRole executes a harness CLI and captures result handoff file", async (t
   t.after(() => rmSync(tmp, { recursive: true, force: true }));
 
   const binDir = join(tmp, "bin");
-  cpSync(join(rootDir, "coordinator"), join(tmp, "dummy"), { recursive: true });
+  cpSync(join(rootDir, "orchestrator"), join(tmp, "dummy"), { recursive: true });
   writeFileSync(join(tmp, "prompt.md"), "Return status PASS\n", "utf8");
   const resultFile = join(tmp, "results", "worker.result.md");
 
@@ -310,20 +328,18 @@ test("runRole executes a harness CLI and captures result handoff file", async (t
   chmodSync(fakeAgy, 0o755);
 
   const outcome = await runRole({
-    role: "ui",
+    role: "worker",
     promptFile: join(tmp, "prompt.md"),
     resultFile,
     workdir: tmp,
     env: {
       PATH: `${tmp}:${binDir}`,
-      OSTACK_UI_HARNESS: "antigravity",
-      OSTACK_UI_MODEL: "gemini-4-neon-medium",
     },
   });
 
   assert.equal(outcome.status, 0);
   const report = readFileSync(resultFile, "utf8");
-  assert.match(report, /PASS: --model gemini-4-neon-medium --dangerously-skip-permissions -p Return status PASS/);
+  assert.match(report, /PASS: --model gemini-helium --effort medium --dangerously-skip-permissions -p Return status PASS/);
 });
 
 test("no ostack skill mentions OpenCode outside the OpenCode harness entries", () => {

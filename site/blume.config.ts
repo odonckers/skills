@@ -4,7 +4,7 @@ import { orama } from "blume/search";
 export default defineConfig({
   title: "ostack — Owen's Stack",
   description:
-    "Owen's Stack (ostack): multi-harness engineering skills, playbooks, principles, coordinator mode, and native installer for 10 AI coding harnesses.",
+    "Owen's Stack (ostack): multi-harness engineering skills, playbooks, principles, orchestrator mode, and native installer for 10 AI coding harnesses.",
   github: {
     owner: "odonckers",
     repo: "skills",

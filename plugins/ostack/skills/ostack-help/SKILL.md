@@ -1,6 +1,6 @@
 ---
 name: ostack-help
-description: Guides users through ostack setup, the coordinator agent, ostack-mode, and picking the right skill, playbook, or principle for a task. Use for @ostack-help with a question.
+description: Guides users through ostack setup, the orchestrator agent, ostack-mode, and picking the right skill, playbook, or principle for a task. Use for @ostack-help with a question.
 disable-model-invocation: true
 ---
 
@@ -16,24 +16,24 @@ Read the linked skill or playbook before quoting it, and trust that file when it
 
 If the user asks what `ostack` is, how to start, or how to get the most out of it:
 
-- Install `coordinator` mode for your harness and configure optional per-role env vars with `setup-ostack`
-- Use `coordinator` for rigorous multi-step work; use your harness's default mode for quick direct actions
+- Install `orchestrator` mode for your harness and configure optional per-role env vars with `setup-ostack`
+- Use `orchestrator` for rigorous multi-step work; use your harness's default mode for quick direct actions
 - Describe the goal and how to tell it is done; let the playbook pick the skills
 - Read [`references/prompting.md`](references/prompting.md) and [`references/recipes.md`](references/recipes.md) for concrete prompt examples
 
-Check [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md) for coordinator activation commands, Rex mode vs native fallback mode, and role env vars. If `coordinator` is not installed yet, offer `setup-ostack`.
+Check [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md) for orchestrator activation commands, Rex mode vs native fallback mode, and role env vars. If `orchestrator` is not installed yet, offer `setup-ostack`.
 
-## How `coordinator` and sub-agents work together
+## How `orchestrator` and sub-agents work together
 
-- **`coordinator`**: Starts all `ostack` work. Scales rigor to task size, delegates to `explore`, `worker`, `specialist`, `general`, `adversarial-review`, `ui`, and `comment-sicko`, tracks playbook steps, and verifies against the real artifact.
+- **`orchestrator`**: Starts all `ostack` work. Scales rigor to task size, delegates to `explore`, `worker`, `specialist`, `general`, `adversarial-review`, `ui`, and `comment-sicko`, tracks playbook steps, and verifies against the real artifact.
 - **Rex mode**: When `rex` is on `PATH` with a live session, each role runs in a scoped, named Rex tab using its configured harness and model (`OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`).
 - **Native fallback mode**: Without Rex, each role runs as a native sub-agent inside the active harness.
 
-If cost or latency is a concern, switch out of `coordinator` for trivial edits, or set `OSTACK_EXPLORE_*` and `OSTACK_WORKER_*` to faster, cheaper models.
+If cost or latency is a concern, switch out of `orchestrator` for trivial edits, or set `OSTACK_EXPLORE_*` and `OSTACK_WORKER_*` to faster, cheaper models.
 
 ## Pick a skill
 
-The default entry point for non-trivial work is the `coordinator` agent (or loading `ostack-mode` inside another agent). Name a specific skill when you want one focused workflow:
+The default entry point for non-trivial work is the `orchestrator` agent (or loading `ostack-mode` inside another agent). Name a specific skill when you want one focused workflow:
 
 | When the user wants to | Skill |
 | --- | --- |
@@ -63,12 +63,12 @@ The default entry point for non-trivial work is the `coordinator` agent (or load
 | Render a statechart from a formal spec or proof | [`statechart`](../statechart/SKILL.md) |
 | Mine this session's transcript for durable skill improvements | [`reflect`](../reflect/SKILL.md) |
 | Draft a personal mode skill from your session history | [`automate-me`](../automate-me/SKILL.md) |
-| Configure coordinator mode and per-role harness/model env vars | [`setup-ostack`](../setup-ostack/SKILL.md) |
+| Configure orchestrator mode and per-role harness/model env vars | [`setup-ostack`](../setup-ostack/SKILL.md) |
 | Find your way around `ostack` | `ostack-help` |
 
 ## Pick a playbook
 
-Playbooks live inside `ostack-mode/playbooks/`. Describing the task in `coordinator` picks the right playbook automatically:
+Playbooks live inside `ostack-mode/playbooks/`. Describing the task in `orchestrator` picks the right playbook automatically:
 
 | Playbook | Trigger phrase |
 | --- | --- |
@@ -91,4 +91,4 @@ All 24 `principle-*` skills are registered in `ostack` and indexed in `ostack-mo
 | Sub-agents ran on the wrong harness or model | Check `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL`, then run `node <ostack-dir>/scripts/run-role.mjs --check --role <role>`. |
 | Rex mode failed with unknown harness or missing CLI | Install the missing CLI or set `OSTACK_<ROLE>_HARNESS` to a supported harness from [`references/harnesses.md`](../ostack-mode/references/harnesses.md). Rex mode fails fast by design. |
 | Parallel sub-agents edited the same files | Split work into disjoint paths or isolate each writer in its own `git worktree`. |
-| Want a fast edit without full playbook rigor | Run your harness without `coordinator` mode for that session. |
+| Want a fast edit without full playbook rigor | Run your harness without `orchestrator` mode for that session. |

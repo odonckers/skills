@@ -1,11 +1,11 @@
 ---
 name: setup-ostack
-description: Configure ostack coordinator mode, per-role harness and model environment variables for Rex mode, and project verification skills. Use for /setup-ostack, "configure ostack", or changing role harness/model mappings.
+description: Configure ostack orchestrator mode, per-role harness and model environment variables for Rex mode, and project verification skills. Use for /setup-ostack, "configure ostack", or changing role harness/model mappings.
 ---
 
 # Setup ostack
 
-Configure `ostack`'s `coordinator` mode for your active harness(es) and set per-role harness/model environment variables for Rex mode. All harness launch templates, defaults, native fallbacks, and coordinator install paths live in [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md).
+Configure `ostack`'s `orchestrator` mode for your active harness(es) and set per-role harness/model environment variables for Rex mode. All harness launch templates, defaults, native fallbacks, and orchestrator install paths live in [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md).
 
 ## Roles and environment variables (Rex mode)
 
@@ -34,25 +34,26 @@ for role in explore worker specialist general adversarial-review ui comment-sick
 done
 ```
 
-### 2. Install coordinator mode
+### 2. Install orchestrator mode
 
-Install the generated coordinator mode files from the single source of truth (`plugins/ostack/coordinator/instructions.md`) for all installed harnesses (or a comma-separated subset):
+Install the generated orchestrator mode files from the single source of truth (`plugins/ostack/orchestrator/instructions.md`) for all installed harnesses (or a comma-separated subset):
 
 ```sh
-node <ostack-dir>/scripts/sync-coordinator.mjs --install all
+node <ostack-dir>/scripts/sync-orchestrator.mjs --install all
 ```
 
-Show the user how to activate `coordinator` in each harness from [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md).
+Show the user how to activate `orchestrator` in each harness from [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md).
 
 ### 3. Configure per-role env vars for Rex mode (optional)
 
-Review the defaults in [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md). To override any role in a shell profile or session, export `OSTACK_<ROLE>_HARNESS` and/or `OSTACK_<ROLE>_MODEL`:
+Review the defaults in [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md). To override any role in a shell profile or session, export `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and/or `OSTACK_<ROLE>_EFFORT`:
 
 ```sh
 export OSTACK_WORKER_HARNESS=codex
 export OSTACK_WORKER_MODEL=gpt-6.2-sol
-export OSTACK_ADVERSARIAL_REVIEW_HARNESS=claude
-export OSTACK_ADVERSARIAL_REVIEW_MODEL=opus
+export OSTACK_ADVERSARIAL_REVIEW_HARNESS=antigravity
+export OSTACK_ADVERSARIAL_REVIEW_MODEL=gemini-4-carbon
+export OSTACK_ADVERSARIAL_REVIEW_EFFORT=high
 ```
 
 Keep `adversarial-review` (and ideally `general`) on a different model family from `worker` and `specialist` so `interrogate` and `arena` keep real cross-family diversity.
@@ -67,7 +68,7 @@ done
 
 ### 4. Confirm
 
-Report which coordinator files were installed, whether Rex mode is active, each role's resolved harness and model, and whether cross-family review diversity is active.
+Report which orchestrator files were installed, whether Rex mode is active, each role's resolved harness and model, and whether cross-family review diversity is active.
 
 ### 5. Offer a verification skill (optional)
 

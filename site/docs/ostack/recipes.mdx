@@ -1,6 +1,6 @@
 ---
 title: Prompting and recipes
-description: How to word prompts for ostack coordinator mode, concrete starter recipes for common engineering workflows, and troubleshooting for Rex mode and sub-agent routing.
+description: How to word prompts for ostack orchestrator mode, concrete starter recipes for common engineering workflows, and troubleshooting for Rex mode and sub-agent routing.
 sidebar:
   label: Prompting & recipes
 ---
@@ -71,4 +71,4 @@ A good `ostack` prompt states the **intent** and the **done check**. The playboo
 | Sub-agents ran on the wrong harness or model | Check `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL`, then run `node plugins/ostack/scripts/run-role.mjs --check --role <role>`. |
 | Rex mode failed with unknown harness or missing CLI | Install the missing CLI or set `OSTACK_<ROLE>_HARNESS` to one of `claude`, `codex`, `antigravity`, or `opencode`. Rex mode fails fast by design. |
 | Parallel sub-agents edited the same files | Split work into disjoint paths or isolate each writer in its own `git worktree`. |
-| Want a fast edit without full playbook rigor | Run your harness without `coordinator` mode for that session (for example, `build` in OpenCode or plain `claude`/`codex`/`agy`). |
+| Want a fast edit without full playbook rigor | Run your harness without `orchestrator` mode for that session (for example, `build` in OpenCode or plain `claude`/`codex`/`agy`). |
