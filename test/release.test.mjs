@@ -23,7 +23,7 @@ if (process.env.TEST_RELEASE === "1") {
     git("init", "-q", "-b", "main");
     git("init", "--bare", remote);
     git("remote", "add", "origin", remote);
-    for (const path of ["catalog.json", "cliff.toml", "plugins", "scripts"]) {
+    for (const path of ["catalog.json", "cliff.toml", "plugins", "scripts", "cli/package.json"]) {
       cpSync(path, join(cwd, path), { recursive: true });
     }
     writeFileSync(join(dir, "gh"), `#!/bin/sh
@@ -60,7 +60,7 @@ esac
       assert.equal(git("rev-parse", tag + "^1"), env.GITHUB_SHA);
       assert.equal(git("rev-parse", "origin/main"), env.GITHUB_SHA);
       for (const client of ["claude", "codex"]) {
-        const file = tag + ":plugins/docs/." + client + "-plugin/plugin.json";
+        const file = tag + ":plugins/ostack/." + client + "-plugin/plugin.json";
         assert.equal(JSON.parse(git("show", file)).version, version);
       }
       assert.doesNotMatch(readFileSync(join(dir, tag), "utf8"), /first plugin/);
