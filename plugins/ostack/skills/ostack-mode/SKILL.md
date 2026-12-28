@@ -1,11 +1,11 @@
 ---
 name: ostack-mode
-description: Rigorous OpenCode engineering mode with playbook routing, role-based subagent orchestration, unslopped prose, simple code, and runtime-verified work. Use for non-trivial tasks, /ostack-mode, or requests to work in ostack style.
+description: Rigorous engineering mode with playbook routing, role-based sub-agent orchestration (via Rex tabs or native sub-agents), unslopped prose, simple code, and runtime-verified work. Use for non-trivial tasks, /ostack-mode, or requests to work in ostack style.
 ---
 
 # Ostack mode
 
-Bundled skills live at `../<name>/SKILL.md` from this file. OpenCode runtime conventions (worktrees, session exports, automations, and agent configuration) live in [`references/opencode-runtime.md`](references/opencode-runtime.md).
+Bundled skills live at `../<name>/SKILL.md` from this file. Harness launch templates, Rex tab controls, native sub-agent fallbacks, role defaults, and coordinator setup live in [`references/harnesses.md`](references/harnesses.md).
 
 ## Non-negotiables
 
@@ -19,7 +19,7 @@ The remaining triggers live only here:
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
 - Before commit → strip diff slop (unnecessary comments, abnormal defensive checks, `any` casts, deep nesting, style drift) and re-run verification. Before review → **no-comments**.
-- Shipping UI / IDE / CLI → use the project's `verify-*` skill (`.opencode/skills/verify-<app>/`, generated via **create-verification-skill**), OpenCode's `browser` or `browse` tools for web UIs, or `shell` for CLIs and TUIs.
+- Shipping UI / IDE / CLI → use the project's `verify-*` skill (generated via **create-verification-skill**), your harness's browser tools for web UIs, or shell commands for CLIs and TUIs.
 - A number you measured → **benchmark-checklist**.
 - PR status → the **Babysit** playbook. Landing a green stack → the **Shipping** playbook.
 - Bot review comments → judge each on its merits per [`references/bugbot-triage.md`](references/bugbot-triage.md).
@@ -27,7 +27,7 @@ The remaining triggers live only here:
 
 ## Principles
 
-Read the leaf skill in full via `skill({ id: "principle-<name>" })` for any principle you apply. Each entry names when it applies. Each leaf is **principle-<title>** in kebab case, hyphens kept and other punctuation dropped, unless the entry gives its name.
+Read the leaf `SKILL.md` (`../principle-<name>/SKILL.md`) in full for any principle you apply. Each entry names when it applies. Each leaf is **principle-<title>** in kebab case, hyphens kept and other punctuation dropped, unless the entry gives its name.
 
 **Core**
 
@@ -78,29 +78,31 @@ Read the leaf skill in full via `skill({ id: "principle-<name>" })` for any prin
 
 **No is an acceptable answer.** Asked whether to do something, invited to add scope, or shown an approach, reply with your real judgment. Decline, push back, or say "this doesn't earn its place" when true. A recommendation is a judgment, not a validation. Agreement is not the default, candor over sycophancy.
 
-## Subagents
+## Sub-agents
 
-OpenCode routes work through named role agents configured in `opencode.jsonc` instead of per-call model slugs. The `coordinator` primary session owns the playbook, the checklist, and every `subagent` spawn.
+The `coordinator` owns the playbook, the checklist, and every sub-agent launch. Detect Rex once at the start of a run (`command -v rex && rex whoami --json`), announce the mode in one line, and follow [`references/harnesses.md`](references/harnesses.md) for all launch commands, tab controls, and native fallbacks.
 
-| Role | OpenCode `agent` | Purpose |
+| Role | Env vars (Rex mode) | Purpose |
 | --- | --- | --- |
-| Discovery and tracing | `explore` | Fast read-only codebase/web search, `how`, `why`, blast-radius scanning, and `recall` mining. |
-| Scoped implementation and swarm | `worker` | Well-scoped features, mechanical refactors, test runs, verification lanes, and `swarm` workers. |
-| Hard debugging and escalation | `specialist` | Root-cause forensics, performance, hillclimb, security/concurrency/data-integrity fixes, and escalating failed `worker` attempts. |
-| Cross-family multi-step | `general` | Cross-family implementation/research and competing `arena` arms from another model family. |
-| Adversarial review and judging | `adversarial-review` | Independent cross-family `interrogate` adversary, `arena` cross-judge, and mandatory review gates (denies `edit`). |
-| UI and visual parity | `ui` | UI layout, visual design, motion, and visual parity work. |
-| Comment audit | `comment-sicko` | Comment and suppression review via `no-comments`. |
+| `explore` | `OSTACK_EXPLORE_HARNESS`, `OSTACK_EXPLORE_MODEL` | Fast read-only codebase/web search, `how`, `why`, blast-radius scanning, and `recall` mining. |
+| `worker` | `OSTACK_WORKER_HARNESS`, `OSTACK_WORKER_MODEL` | Well-scoped features, mechanical refactors, test runs, verification lanes, and `swarm` workers. |
+| `specialist` | `OSTACK_SPECIALIST_HARNESS`, `OSTACK_SPECIALIST_MODEL` | Root-cause forensics, performance, hillclimb, security/concurrency/data-integrity fixes, and escalating failed `worker` attempts. |
+| `general` | `OSTACK_GENERAL_HARNESS`, `OSTACK_GENERAL_MODEL` | Cross-family implementation/research and competing `arena` arms from another model family. |
+| `adversarial-review` | `OSTACK_ADVERSARIAL_REVIEW_HARNESS`, `OSTACK_ADVERSARIAL_REVIEW_MODEL` | Independent cross-family `interrogate` adversary, `arena` cross-judge, and mandatory review gates (read-only for edits). |
+| `ui` | `OSTACK_UI_HARNESS`, `OSTACK_UI_MODEL` | UI layout, visual design, motion, and visual parity work. |
+| `comment-sicko` | `OSTACK_COMMENT_SICKO_HARNESS`, `OSTACK_COMMENT_SICKO_MODEL` | Comment and suppression review via `no-comments`. |
 
-**Defaults for every `subagent` call.** OpenCode always runs subagents in the background. Pass file pointers instead of inlined context, and omit `model` unless the user explicitly requested a model override; each role agent uses the model configured under `agents.<id>.model` in `opencode.jsonc` (set up via `setup-ostack`). Look up explicit model IDs via `tools.opencode.models` in `execute` and never guess.
+**Rex mode and fail-fast.** With Rex available, launch each role in a scoped, named Rex tab (`<role>: <short-task>`) using its configured harness and model from `OSTACK_<ROLE>_HARNESS` / `OSTACK_<ROLE>_MODEL` (or the defaults in [`references/harnesses.md`](references/harnesses.md)). Fail fast with a clear error when a variable names an unknown harness or the harness CLI is missing; never silently fall back to native sub-agents. Track every open tab, close each tab as soon as its result file is collected and no follow-up is expected, and close all remaining tabs before the run ends (including on failure or cancel).
+
+**Native fallback mode.** Without Rex, spawn sub-agents through the active harness's native sub-agent tool listed in [`references/harnesses.md`](references/harnesses.md). Apply the same scoping rules; `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL` do not apply in fallback mode.
 
 **Escalation rule.** Use `worker` for well-scoped implementation and verification. Escalate to `specialist` for deep debugging, performance, security/data invariants, or when a `worker` attempt fails its check.
 
-**Parallel writer isolation.** OpenCode subagents start in the parent directory. Whenever two or more subagents write files concurrently, give each disjoint file ownership or its own git worktree via `execute` (`tools.opencode.worktree_create` + `tools.opencode.session.move`, verified read-only before sending write instructions; see [`references/opencode-runtime.md`](references/opencode-runtime.md)).
+**Parallel writer isolation.** Whenever two or more sub-agents write files concurrently, give each disjoint file ownership or its own git worktree (`git worktree add <path> -b <branch> <base-ref>`, verified before writing; see [`references/harnesses.md`](references/harnesses.md)).
 
-You own every subagent's work. Review the diff and write your own summary. A second opinion is the same prompt run on an agent backed by a different model family.
+You own every sub-agent's work. Review the result file and diff, and write your own summary. A second opinion is the same prompt run on a role backed by a different model family.
 
-**Fresh subagents by default.** Omit `sessionID` for retries, fix rounds, follow-ups, and next queue items, passing the original brief, later directives, and the prior report. Reuse `sessionID` only when state inside that child is costly to move (its worktree, uncommitted edits, or running process).
+**Fresh sub-agents by default.** Start a fresh sub-agent for retries, fix rounds, follow-ups, and next queue items, passing the original brief, later directives, and the prior report. Reuse an existing tab or child only when state inside it is costly to move (its worktree, uncommitted edits, or running process).
 
 ## Writing the reply
 
@@ -108,6 +110,6 @@ Write short declarative sentences with no long dash and no colon as a connector.
 
 ## Playbooks
 
-Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into `todowrite` first (or `.audit/<task-slug>.todo.md` if `todowrite` is not enabled). Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
+Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into your harness's checklist tool first (or `.audit/<task-slug>.todo.md`). Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
 
 Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensics, Feature, Refactoring, Prototype, Visual parity, Authoring a skill, Eval, Babysit, Shipping, Autonomous run, Autopilot-full, Autopilot-stack, Session pickup, Pause safely, Multi-phase plan, Worktree cleanup, Opening a PR.

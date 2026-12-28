@@ -16,20 +16,20 @@ Read the linked skill or playbook before quoting it, and trust that file when it
 
 If the user asks what `ostack` is, how to start, or how to get the most out of it:
 
-- Configure models and `default_agent: "coordinator"` with `setup-ostack`
-- Use `coordinator` for rigorous multi-step work, and switch to `build` or `plan` for quick direct actions
+- Install `coordinator` mode for your harness and configure optional per-role env vars with `setup-ostack`
+- Use `coordinator` for rigorous multi-step work; use your harness's default mode for quick direct actions
 - Describe the goal and how to tell it is done; let the playbook pick the skills
 - Read [`references/prompting.md`](references/prompting.md) and [`references/recipes.md`](references/recipes.md) for concrete prompt examples
 
-Check whether `~/.config/opencode/opencode.jsonc` configures `coordinator` and role agent models before suggesting setup. If `coordinator` is not configured yet, offer `setup-ostack`.
+Check [`../ostack-mode/references/harnesses.md`](../ostack-mode/references/harnesses.md) for coordinator activation commands, Rex mode vs native fallback mode, and role env vars. If `coordinator` is not installed yet, offer `setup-ostack`.
 
-## How `coordinator`, `build`, and `plan` work together
+## How `coordinator` and sub-agents work together
 
-- **`coordinator`** (recommended `default_agent`): Runs `ostack-mode` automatically. Scales rigor to task size, delegates to `explore`, `worker`, `specialist`, `general`, `adversarial-review`, `ui`, and `comment-sicko`, tracks playbook steps in `todowrite`, and verifies against the real artifact.
-- **`build`**: OpenCode's default coding agent, kept clean with no forced routing hook for quick one-off edits. Still has access to every `ostack` skill on demand (`@architect`, `@interrogate`, `@tdd`, etc.).
-- **`plan`**: OpenCode's built-in read-only planning agent for quick exploration and planning.
+- **`coordinator`**: Starts all `ostack` work. Scales rigor to task size, delegates to `explore`, `worker`, `specialist`, `general`, `adversarial-review`, `ui`, and `comment-sicko`, tracks playbook steps, and verifies against the real artifact.
+- **Rex mode**: When `rex` is on `PATH` with a live session, each role runs in a scoped, named Rex tab using its configured harness and model (`OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`).
+- **Native fallback mode**: Without Rex, each role runs as a native sub-agent inside the active harness.
 
-If cost or latency is a concern, switch to `build` for simple edits, or run `setup-ostack` to map `worker` and `explore` to faster, cheaper models.
+If cost or latency is a concern, switch out of `coordinator` for trivial edits, or set `OSTACK_EXPLORE_*` and `OSTACK_WORKER_*` to faster, cheaper models.
 
 ## Pick a skill
 
@@ -40,7 +40,7 @@ The default entry point for non-trivial work is the `coordinator` agent (or load
 | Do any non-trivial task with rigor | [`ostack-mode`](../ostack-mode/SKILL.md) |
 | Understand how a subsystem works | [`how`](../how/SKILL.md) |
 | Learn why something was built this way | [`why`](../why/SKILL.md) |
-| Rebuild recent context from OpenCode history and the shared record | [`recall`](../recall/SKILL.md) |
+| Rebuild recent context from session history and the shared record | [`recall`](../recall/SKILL.md) |
 | Build a real mental model of a topic or design choice | [`teach`](../teach/SKILL.md) |
 | Check what else a change could break and prove safety | [`blast-radius`](../blast-radius/SKILL.md) |
 | Settle types, signatures, and module boundaries before code | [`architect`](../architect/SKILL.md) |
@@ -57,13 +57,13 @@ The default entry point for non-trivial work is the `coordinator` agent (or load
 | Keep an auditable decision trail during long work | [`show-me-your-work`](../show-me-your-work/SKILL.md) |
 | Design a playbook for an unusual or cross-cutting task | [`figure-it-out`](../figure-it-out/SKILL.md) |
 | Check a benchmark or perf measurement before trusting it | [`benchmark-checklist`](../benchmark-checklist/SKILL.md) |
-| Generate a repo-local verification skill (`.opencode/skills/verify-<app>/`) | [`create-verification-skill`](../create-verification-skill/SKILL.md) |
+| Generate a repo-local verification skill (`verify-<app>`) | [`create-verification-skill`](../create-verification-skill/SKILL.md) |
 | Maintain an existing verification skill | [`maintain-verification-skill`](../maintain-verification-skill/SKILL.md) |
 | Generate or maintain a formal verification skill (TLA+, Lean, etc.) | [`create-formal-verification-skill`](../create-formal-verification-skill/SKILL.md) |
 | Render a statechart from a formal spec or proof | [`statechart`](../statechart/SKILL.md) |
 | Mine this session's transcript for durable skill improvements | [`reflect`](../reflect/SKILL.md) |
-| Draft a personal mode skill from your own OpenCode history | [`automate-me`](../automate-me/SKILL.md) |
-| Configure OpenCode agent models and defaults | [`setup-ostack`](../setup-ostack/SKILL.md) |
+| Draft a personal mode skill from your session history | [`automate-me`](../automate-me/SKILL.md) |
+| Configure coordinator mode and per-role harness/model env vars | [`setup-ostack`](../setup-ostack/SKILL.md) |
 | Find your way around `ostack` | `ostack-help` |
 
 ## Pick a playbook
@@ -88,7 +88,7 @@ All 24 `principle-*` skills are registered in `ostack` and indexed in `ostack-mo
 
 | Symptom | Fix |
 | --- | --- |
-| Subagents ran on the wrong model | Run `setup-ostack` and check `agents.<id>.model` in `~/.config/opencode/opencode.jsonc`. |
-| Checklists are not using `todowrite` | Set `"experimental": { "todo": true }` in `opencode.jsonc`. |
-| Parallel subagents edited the same files | Split work into disjoint paths or isolate each writer in its own worktree via `tools.opencode.worktree_create` and `tools.opencode.session.move`. |
-| Want a fast edit without full playbook rigor | Switch to OpenCode's `build` primary agent for that session. |
+| Sub-agents ran on the wrong harness or model | Check `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL`, then run `node <ostack-dir>/scripts/run-role.mjs --check --role <role>`. |
+| Rex mode failed with unknown harness or missing CLI | Install the missing CLI or set `OSTACK_<ROLE>_HARNESS` to a supported harness from [`references/harnesses.md`](../ostack-mode/references/harnesses.md). Rex mode fails fast by design. |
+| Parallel sub-agents edited the same files | Split work into disjoint paths or isolate each writer in its own `git worktree`. |
+| Want a fast edit without full playbook rigor | Run your harness without `coordinator` mode for that session. |
