@@ -142,7 +142,7 @@ async function runInteractive(opts, ctx) {
     spin.start(`${opts.dryRun ? "[dry-run] " : ""}Installing ostack for ${harness.name}...`);
     const before = ctx.actions.length;
     try {
-      harness.install(ctx);
+      await harness.install(ctx);
       const cmds = ctx.actions.slice(before);
       spin.stop(`${harness.name}: done`);
       results.push({ id, name: harness.name, ok: true, cmds });
@@ -189,7 +189,7 @@ async function runNonInteractive(opts, ctx) {
     const harness = HARNESS_BY_ID.get(id);
     const before = ctx.actions.length;
     try {
-      harness.install(ctx);
+      await harness.install(ctx);
       const cmds = ctx.actions.slice(before);
       console.log(`✔ ${harness.name}`);
       if (opts.dryRun) {

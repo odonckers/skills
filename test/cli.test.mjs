@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { buildChildEnv } from "../cli/src/exec.mjs";
 import { createContext, HARNESS_BY_ID, HARNESSES } from "../cli/src/harnesses.mjs";
 import { renderFormula } from "../scripts/formula.mjs";
 
@@ -34,7 +35,7 @@ test("all 10 harnesses are registered with unique IDs", () => {
   assert.equal(HARNESS_BY_ID.size, 10);
 });
 
-test("ostack CLI installs natively into all 10 harnesses from a local checkout", (t) => {
+test("ostack CLI installs natively into all 10 harnesses from a local checkout", async (t) => {
   const home = realpathSync(mkdtempSync(join(tmpdir(), "ostack-cli-")));
   t.after(() => rmSync(home, { recursive: true, force: true }));
 
@@ -59,7 +60,7 @@ test("ostack CLI installs natively into all 10 harnesses from a local checkout",
 
   for (const harness of HARNESSES) {
     assert.equal(harness.detect(ctx), true, `${harness.id} should be detected`);
-    harness.install(ctx);
+    await harness.install(ctx);
   }
 
   const calls = readFileSync(logFile, "utf8")
@@ -88,7 +89,7 @@ test("ostack CLI installs natively into all 10 harnesses from a local checkout",
   assert.ok(existsSync(join(home, ".cursor", "skills", "ostack-mode", "SKILL.md")));
 });
 
-test("claude and codex migrate stale marketplace name for odonckers/skills", (t) => {
+test("claude and codex migrate stale marketplace name for odonckers/skills", async (t) => {
   const home = realpathSync(mkdtempSync(join(tmpdir(), "ostack-migrate-")));
   t.after(() => rmSync(home, { recursive: true, force: true }));
 
@@ -131,8 +132,8 @@ if (args[1] === "marketplace" && args[2] === "list") {
   );
 
   const ctx = createContext({ home, env: { HOME: home, PATH: binDir, LOG_FILE: logFile } });
-  HARNESS_BY_ID.get("claude").install(ctx);
-  HARNESS_BY_ID.get("codex").install(ctx);
+  await HARNESS_BY_ID.get("claude").install(ctx);
+  await HARNESS_BY_ID.get("codex").install(ctx);
 
   const calls = readFileSync(logFile, "utf8")
     .split("\n")
@@ -189,4 +190,17 @@ test("formula generator renders a valid Homebrew formula for ostack", () => {
   assert.doesNotMatch(rb, /write_env_script/);
   assert.throws(() => renderFormula({ version: "bad", sha256: sha }), /Invalid version/);
   assert.throws(() => renderFormula({ version: "1.2.3", sha256: "short" }), /Invalid sha256/);
+});
+
+test("buildChildEnv disables git core.fsmonitor without clobbering existing GIT_CONFIG_COUNT", () => {
+  const fresh = buildChildEnv({ PATH: "/usr/bin" });
+  assert.equal(fresh.GIT_CONFIG_COUNT, "1");
+  assert.equal(fresh.GIT_CONFIG_KEY_0, "core.fsmonitor");
+  assert.equal(fresh.GIT_CONFIG_VALUE_0, "false");
+
+  const existing = buildChildEnv({ GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "a.b", GIT_CONFIG_VALUE_0: "1" });
+  assert.equal(existing.GIT_CONFIG_COUNT, "2");
+  assert.equal(existing.GIT_CONFIG_KEY_0, "a.b");
+  assert.equal(existing.GIT_CONFIG_KEY_1, "core.fsmonitor");
+  assert.equal(existing.GIT_CONFIG_VALUE_1, "false");
 });
