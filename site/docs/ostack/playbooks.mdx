@@ -1,13 +1,13 @@
 ---
 title: Playbooks
-description: Complete reference for all 22 playbooks in ostack-mode/playbooks/ and how coordinator automatically selects and executes them for bugs, features, PRs, and autopilot runs.
+description: Complete reference for all 22 playbooks in ostack-mode/playbooks/ and how orchestrator automatically selects and executes them for bugs, features, PRs, and autopilot runs.
 sidebar:
   label: Playbooks
 ---
 
-`ostack-mode` includes **22 playbooks** under `plugins/ostack/skills/ostack-mode/playbooks/`. You rarely need to name a playbook explicitly: describe your goal and done check in `coordinator`, and it matches the task to the right playbook, copies the steps into `todowrite`, and executes them in order.
+`ostack-mode` includes **22 playbooks** under `plugins/ostack/skills/ostack-mode/playbooks/`. You rarely need to name a playbook explicitly: describe your goal and done check in `orchestrator`, and it matches the task to the right playbook, copies the steps into `todowrite`, and executes them in order.
 
-When a task is large, cross-cutting, unattended, or does not fit any single playbook, `coordinator` routes to [`figure-it-out`](/ostack/skills#core--setup).
+When a task is large, cross-cutting, unattended, or does not fit any single playbook, `orchestrator` routes to [`figure-it-out`](/ostack/skills#core--setup).
 
 ## Investigation & forensics
 

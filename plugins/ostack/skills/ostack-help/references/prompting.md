@@ -33,7 +33,7 @@ A prompt states the intent and the check for done. The playbook supplies the ste
 ## Follow up short
 
 - "do it", "continue", and "keep going until done" are whole prompts once the session holds the task.
-- Start with "new task" when the subject changes. Otherwise the coordinator treats the message as the next step.
+- Start with "new task" when the subject changes. Otherwise the orchestrator treats the message as the next step.
 
 ## Before stepping away
 
@@ -48,4 +48,4 @@ A prompt states the intent and the check for done. The playbook supplies the ste
 
 - Restate the goal: "i said the goal is to repro. i did not ask for a fix yet."
 - Name the principle: "apply prove it works. show me the real output, not the build log."
-- A principle name works because the coordinator reads the leaf skill before acting on it and reports the decision it changed.
+- A principle name works because the orchestrator reads the leaf skill before acting on it and reports the decision it changed.

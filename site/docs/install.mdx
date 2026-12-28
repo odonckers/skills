@@ -51,17 +51,17 @@ ostack --dry-run                          # print native commands without runnin
 | **Pi** | `plugins/ostack/package.json` (`pi.skills`) | `ostack --harness pi` (or `pi install ./plugins/ostack`) |
 | **OMP (Oh My Pi)** | `.claude-plugin/marketplace.json`, `plugins/ostack/package.json` | `omp plugin marketplace add odonckers/skills && omp plugin install ostack@ostack --scope user` |
 
-## Coordinator mode
+## Orchestrator mode
 
-Install `ostack`'s single-source-of-truth `coordinator` mode across Claude Code, Codex, Antigravity, and OpenCode from a checkout:
+Install `ostack`'s single-source-of-truth `orchestrator` mode across Claude Code, Codex, Antigravity, and OpenCode from a checkout:
 
 ```bash
 git clone --branch stable https://github.com/odonckers/skills.git
 cd skills
-node plugins/ostack/scripts/sync-coordinator.mjs --install all
+node plugins/ostack/scripts/sync-orchestrator.mjs --install all
 ```
 
 ## Next steps
 
-- [Configure ostack](/ostack/install) for coordinator activation, Rex tabs, and per-role harness/model env vars.
+- [Configure ostack](/ostack/install) for orchestrator activation, Rex tabs, and per-role harness/model env vars.
 - [Read Marketplace & releases](/marketplace) to see how `stable`, npm, and Homebrew releases are built and versioned.

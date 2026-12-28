@@ -2,7 +2,9 @@
 
 Multi-harness engineering workflow plugin and native installer for **Claude Code**, **Codex**, **Antigravity**, **OpenCode**, **Gemini CLI**, **Cursor**, **GitHub Copilot CLI**, **Amp**, **Pi**, and **OMP (Oh My Pi)**.
 
-Includes [`ostack-mode`](plugins/ostack/skills/ostack-mode/SKILL.md), 60 bundled skills (22 playbooks, 24 principles, and workflow skills), single-source-of-truth `coordinator` mode, and 7 delegated sub-agent roles. See [`plugins/ostack/README.md`](plugins/ostack/README.md) for coordinator and role details.
+Includes [`ostack-mode`](plugins/ostack/skills/ostack-mode/SKILL.md), 60 bundled skills (22 playbooks, 24 principles, and workflow skills), single-source-of-truth `orchestrator` mode, and 7 delegated sub-agent roles. See [`plugins/ostack/README.md`](plugins/ostack/README.md) for orchestrator and role details.
+
+> **Attribution:** `ostack` started from Lauren Tan's Cursor plugin [`pstack`](https://github.com/cursor/plugins/tree/main/pstack) (MIT License). While `ostack` builds on that foundation with its own additions and multi-harness architecture, `pstack` was the starting point and basis. Upstream copyright notices and MIT license terms are preserved in [`plugins/ostack/LICENSE`](plugins/ostack/LICENSE) and [`plugins/ostack/NOTICE.md`](plugins/ostack/NOTICE.md).
 
 ## Quick install (`ostack` CLI)
 
@@ -48,12 +50,12 @@ Every harness has native marketplace/plugin manifests generated from [`catalog.j
 | **Pi** | `plugins/ostack/package.json` (`pi.skills`) | `ostack --harness pi` (or `pi install ./plugins/ostack`) |
 | **OMP (Oh My Pi)** | `.claude-plugin/marketplace.json`, `plugins/ostack/package.json` | `omp plugin marketplace add odonckers/skills && omp plugin install ostack@ostack --scope user` |
 
-### Coordinator mode
+### Orchestrator mode
 
-Install `coordinator` mode across Claude, Codex, Antigravity, and OpenCode from its single source of truth:
+Install `orchestrator` mode across Claude, Codex, Antigravity, and OpenCode from its single source of truth:
 
 ```sh
-node plugins/ostack/scripts/sync-coordinator.mjs --install all
+node plugins/ostack/scripts/sync-orchestrator.mjs --install all
 ```
 
 ## Maintain the marketplace

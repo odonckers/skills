@@ -5,7 +5,7 @@ description: Rigorous engineering mode with playbook routing, role-based sub-age
 
 # Ostack mode
 
-Bundled skills live at `../<name>/SKILL.md` from this file. Harness launch templates, Rex tab controls, native sub-agent fallbacks, role defaults, and coordinator setup live in [`references/harnesses.md`](references/harnesses.md).
+Bundled skills live at `../<name>/SKILL.md` from this file. Harness launch templates, Rex tab controls, native sub-agent fallbacks, role defaults, and orchestrator setup live in [`references/harnesses.md`](references/harnesses.md).
 
 ## Non-negotiables
 
@@ -80,7 +80,7 @@ Read the leaf `SKILL.md` (`../principle-<name>/SKILL.md`) in full for any princi
 
 ## Sub-agents
 
-The `coordinator` owns the playbook, the checklist, and every sub-agent launch. Detect Rex once at the start of a run (`command -v rex && rex whoami --json`), announce the mode in one line, and follow [`references/harnesses.md`](references/harnesses.md) for all launch commands, tab controls, and native fallbacks.
+The `orchestrator` owns the playbook, the checklist, and every sub-agent launch. Detect Rex once at the start of a run (`command -v rex && rex whoami --json`), announce the mode in one line, and follow [`references/harnesses.md`](references/harnesses.md) for all launch commands, tab controls, and native fallbacks.
 
 | Role | Env vars (Rex mode) | Purpose |
 | --- | --- | --- |

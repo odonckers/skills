@@ -1,6 +1,6 @@
 # Recipes
 
-Starting prompts for common situations when running in `coordinator` (or with `@ostack-mode`). Fill in the `<placeholders>`. Read [`prompting.md`](prompting.md) before adapting one to the user's case.
+Starting prompts for common situations when running in `orchestrator` (or with `@ostack-mode`). Fill in the `<placeholders>`. Read [`prompting.md`](prompting.md) before adapting one to the user's case.
 
 ## Start a task
 

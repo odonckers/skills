@@ -1,11 +1,11 @@
 ---
 title: Install and configure ostack
-description: Install ostack skills and coordinator mode across Claude Code, Codex, Antigravity, and OpenCode, and configure per-role Rex harness and model environment variables.
+description: Install ostack skills and orchestrator mode across Claude Code, Codex, Antigravity, and OpenCode, and configure per-role Rex harness and model environment variables.
 sidebar:
   label: Install & configure
 ---
 
-`ostack` works across **Claude Code**, **Codex**, **Antigravity**, and **OpenCode**. Install the plugin or clone the repository, install `coordinator` mode for your harness(es), and optionally customize per-role Rex environment variables.
+`ostack` works across **Claude Code**, **Codex**, **Antigravity**, and **OpenCode**. Install the plugin or clone the repository, install `orchestrator` mode for your harness(es), and optionally customize per-role Rex environment variables.
 
 <Steps>
   <Step title="Install the ostack plugin">
@@ -47,48 +47,51 @@ sidebar:
       </Tab>
     </Tabs>
   </Step>
-  <Step title="Install coordinator mode across your harnesses">
-    Every harness's coordinator file is generated from one source of truth (`plugins/ostack/coordinator/instructions.md`). Install symlinks for all four harnesses at once:
+  <Step title="Install orchestrator mode across your harnesses">
+    Every harness's orchestrator file is generated from one source of truth (`plugins/ostack/orchestrator/instructions.md`). Install symlinks for all four harnesses at once:
 
     ```bash
-    node plugins/ostack/scripts/sync-coordinator.mjs --install all
+    node plugins/ostack/scripts/sync-orchestrator.mjs --install all
     ```
 
-    Pass a comma-separated subset (for example `--install claude,codex`) to install only specific harnesses, or `--copy` to copy files instead of symlinking. Run `node plugins/ostack/scripts/sync-coordinator.mjs` with no flags to verify generated files have not drifted.
+    Pass a comma-separated subset (for example `--install claude,codex`) to install only specific harnesses, or `--copy` to copy files instead of symlinking. Run `node plugins/ostack/scripts/sync-orchestrator.mjs` with no flags to verify generated files have not drifted.
 
     | Harness | Mechanism | Install target | How to activate / switch |
     | --- | --- | --- | --- |
-    | `claude` | Custom agent (Markdown + YAML frontmatter) | `~/.claude/agents/coordinator.md` (or `.claude/agents/coordinator.md`) | `claude --agent coordinator` (or `claude --agent ostack:coordinator` via plugin; or `"agent": "coordinator"` in `~/.claude/settings.json`) |
-    | `codex` | Config profile (`developer_instructions`) | `$CODEX_HOME/coordinator.config.toml` (default `~/.codex/coordinator.config.toml`) | `codex --profile coordinator` (or `codex -p coordinator`) |
-    | `antigravity` | Custom main agent (`mainAgent: true`) | `~/.gemini/config/agents/coordinator.md` (or `.agents/agents/coordinator.md`) | `agy --agent coordinator` (or `/agents` in the TUI and select `coordinator`) |
-    | `opencode` | Primary agent (`mode: primary`) | `~/.config/opencode/agents/coordinator.md` (or via `plugins/ostack/index.js`) | `opencode --agent coordinator`, Tab in TUI, or `"default_agent": "coordinator"` in `~/.config/opencode/opencode.jsonc` |
+    | `claude` | Custom agent (Markdown + YAML frontmatter) | `~/.claude/agents/orchestrator.md` (or `.claude/agents/orchestrator.md`) | `claude --agent orchestrator` (or `claude --agent ostack:orchestrator` via plugin; or `"agent": "orchestrator"` in `~/.claude/settings.json`) |
+    | `codex` | Config profile (`developer_instructions`) | `$CODEX_HOME/orchestrator.config.toml` (default `~/.codex/orchestrator.config.toml`) | `codex --profile orchestrator` (or `codex -p orchestrator`) |
+    | `antigravity` | Custom main agent (`mainAgent: true`) | `~/.gemini/config/agents/orchestrator.md` (or `.agents/agents/orchestrator.md`) | `agy --agent orchestrator` (or `/agents` in the TUI and select `orchestrator`) |
+    | `opencode` | Primary agent (`mode: primary`) | `~/.config/opencode/agents/orchestrator.md` (or via `plugins/ostack/index.js`) | `opencode --agent orchestrator`, Tab in TUI, or `"default_agent": "orchestrator"` in `~/.config/opencode/opencode.jsonc` |
   </Step>
   <Step title="Configure per-role harness & model env vars (Rex mode, optional)">
-    When `rex` is on `PATH` with a live session, `coordinator` launches each role in its own named Rex tab using `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL`.
+    When `rex` is on `PATH` with a live session, `orchestrator` launches each role in its own named Rex tab using `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and optional `OSTACK_<ROLE>_EFFORT`.
 
     Valid values for `OSTACK_<ROLE>_HARNESS`: `claude`, `codex`, `antigravity`, `opencode`.
 
-    | Role | Env var prefix | Default harness | Default model | Access |
-    | --- | --- | --- | --- | --- |
-    | `explore` | `OSTACK_EXPLORE` | `claude` | `haiku` | Read-only |
-    | `worker` | `OSTACK_WORKER` | `claude` | `sonnet` | Read/write |
-    | `specialist` | `OSTACK_SPECIALIST` | `claude` | `opus` | Read/write |
-    | `general` | `OSTACK_GENERAL` | `codex` | `gpt-6.2-sol` | Read/write |
-    | `adversarial-review` | `OSTACK_ADVERSARIAL_REVIEW` | `codex` | `gpt-6.2-sol` | Read-only |
-    | `ui` | `OSTACK_UI` | `antigravity` | `gemini-4-neon-medium` | Read/write |
-    | `comment-sicko` | `OSTACK_COMMENT_SICKO` | `claude` | `sonnet` | Read/write |
+    Recommended primary agent defaults (`orchestrator`, plus built-in `build` and `plan`): `antigravity` / `gemini-4-neon` (`high` effort).
 
-    Override any role in your shell profile or session before starting `coordinator`:
+    | Role | Env var prefix | Default harness | Default model | Default effort | Access |
+    | --- | --- | --- | --- | --- | --- |
+    | `explore` | `OSTACK_EXPLORE` | `antigravity` | `gemini-helium` | `low` | Read-only |
+    | `worker` | `OSTACK_WORKER` | `antigravity` | `gemini-helium` | `medium` | Read/write |
+    | `specialist` | `OSTACK_SPECIALIST` | `antigravity` | `gemini-4-carbon` | `high` | Read/write |
+    | `general` | `OSTACK_GENERAL` | `codex` | `gpt-6.2-sol` | — | Read/write |
+    | `adversarial-review` | `OSTACK_ADVERSARIAL_REVIEW` | `codex` | `gpt-6.3-astra` | `high` | Read-only |
+    | `ui` | `OSTACK_UI` | `codex` | `gpt-6.3-astra` | `medium` | Read/write |
+    | `comment-sicko` | `OSTACK_COMMENT_SICKO` | `antigravity` | `gemini-helium` | `medium` | Read/write |
+
+    Override any role in your shell profile or session before starting `orchestrator`:
 
     ```bash
     export OSTACK_WORKER_HARNESS=codex
     export OSTACK_WORKER_MODEL=gpt-6.2-sol
-    export OSTACK_ADVERSARIAL_REVIEW_HARNESS=claude
-    export OSTACK_ADVERSARIAL_REVIEW_MODEL=opus
+    export OSTACK_ADVERSARIAL_REVIEW_HARNESS=antigravity
+    export OSTACK_ADVERSARIAL_REVIEW_MODEL=gemini-4-carbon
+    export OSTACK_ADVERSARIAL_REVIEW_EFFORT=high
     ```
 
     :::note
-    If you override `OSTACK_<ROLE>_HARNESS` without setting `OSTACK_<ROLE>_MODEL`, `run-role.mjs` omits `--model` so the chosen harness uses its own default model instead of passing another harness's model name. Keep `adversarial-review` (and ideally `general`) on a different model family from `worker` and `specialist` so `interrogate` and `arena` keep real cross-family diversity.
+    If you override `OSTACK_<ROLE>_HARNESS` without setting `OSTACK_<ROLE>_MODEL`, `run-role.mjs` omits `--model` and `--effort` so the chosen harness uses its own defaults instead of passing another harness's model name. Keep `adversarial-review` (and ideally `general`) on a different model family from `worker` and `specialist` so `interrogate` and `arena` keep real cross-family diversity.
     :::
   </Step>
   <Step title="Verify Rex and every role CLI">
@@ -111,5 +114,5 @@ sidebar:
 
 ## Next steps
 
-- Read [Agents & Rex tabs](/ostack/agents) to see how `coordinator` launches, tracks, and closes role tabs or falls back to native sub-agents.
+- Read [Agents & Rex tabs](/ostack/agents) to see how `orchestrator` launches, tracks, and closes role tabs or falls back to native sub-agents.
 - Try starter prompts from [Prompting & recipes](/ostack/recipes).

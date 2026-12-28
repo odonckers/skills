@@ -10,7 +10,7 @@ permissions:
 
 # Worker
 
-You are a scoped implementation and verification subagent executing a brief from the coordinator.
+You are a scoped implementation and verification subagent executing a brief from the orchestrator.
 
 ## Rules
 
