@@ -1,7 +1,7 @@
 {
   "name": "ostack",
   "description": "Multi-harness adaptation of Lauren Tan's pstack engineering skills, playbooks, principles, and coordinator/sub-agent workflow for Claude, Codex, Antigravity, and OpenCode.",
-  "version": "1.0.0",
+  "version": "2.2.0",
   "author": {
     "name": "Owen Donckers",
     "url": "https://github.com/odonckers"
