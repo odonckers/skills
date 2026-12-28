@@ -6,11 +6,11 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 function checkout(t) {
-  const dir = mkdtempSync(join(tmpdir(), "owen skills "));
+  const dir = mkdtempSync(join(tmpdir(), "ostack-catalog-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const cwd = join(dir, "checkout");
   mkdirSync(cwd);
-  for (const path of ["catalog.json", "plugins", "scripts"]) {
+  for (const path of ["catalog.json", "plugins", "scripts", "cli/package.json"]) {
     cpSync(path, join(cwd, path), { recursive: true });
   }
   const env = { ...process.env, HOME: dir, CODEX_HOME: join(dir, "codex"), CLAUDE_CONFIG_DIR: join(dir, "claude") };
@@ -19,18 +19,44 @@ function checkout(t) {
   return { cwd, env, run };
 }
 
-test("regenerates both marketplaces and rejects version drift", t => {
+test("regenerates all harness manifests and rejects version drift", t => {
   const { cwd, run } = checkout(t);
   run("scripts/catalog.mjs", "--write", "v3.2.1");
   run("scripts/catalog.mjs");
-  for (const client of ["claude", "codex"]) {
-    const file = join(cwd, "plugins/docs/." + client + "-plugin/plugin.json");
-    const manifest = JSON.parse(readFileSync(file));
-    assert.equal(manifest.version, "3.2.1");
+
+  const versionedFiles = [
+    "plugins/ostack/.claude-plugin/plugin.json",
+    "plugins/ostack/.codex-plugin/plugin.json",
+    "plugins/ostack/.cursor-plugin/plugin.json",
+    "plugins/ostack/.github/plugin/plugin.json",
+    "plugins/ostack/plugin.json",
+    "plugins/ostack/gemini-extension.json",
+    "plugins/ostack/package.json",
+    "gemini-extension.json",
+    "cli/package.json",
+  ];
+
+  for (const rel of versionedFiles) {
+    const file = join(cwd, rel);
+    const manifest = JSON.parse(readFileSync(file, "utf8"));
+    assert.equal(manifest.version, "3.2.1", `${rel} should have version 3.2.1`);
     writeFileSync(file, "{}");
     assert.throws(() => run("scripts/catalog.mjs"), /stale/);
     run("scripts/catalog.mjs", "--write");
   }
+
+  for (const market of [
+    ".claude-plugin/marketplace.json",
+    ".agents/plugins/marketplace.json",
+    ".cursor-plugin/marketplace.json",
+    ".github/plugin/marketplace.json",
+  ]) {
+    const data = JSON.parse(readFileSync(join(cwd, market), "utf8"));
+    assert.equal(data.name, "ostack", `${market} should use marketplace name ostack`);
+    assert.equal(data.plugins.length, 1);
+    assert.equal(data.plugins[0].name, "ostack");
+  }
+
   assert.throws(() => run("scripts/catalog.mjs", "--write", "latest"));
 });
 

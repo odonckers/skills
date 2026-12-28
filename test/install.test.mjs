@@ -8,12 +8,12 @@ import { test } from "node:test";
 function fixture(t, clients = ["codex", "claude"]) {
   const home = realpathSync(mkdtempSync(join(tmpdir(), "install-")));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const root = join(home, "skills checkout");
+  const root = join(home, "ostack checkout");
   const script = join(root, "scripts/install.mjs");
   cpSync(new URL("../scripts/install.mjs", import.meta.url), script);
   mkdirSync(join(root, ".claude-plugin"));
   writeFileSync(join(root, ".claude-plugin/marketplace.json"), JSON.stringify({
-    name: "odonckers-skills", plugins: [{ name: "docs" }, { name: "example" }],
+    name: "ostack", plugins: [{ name: "ostack" }],
   }));
   symlinkSync(root, join(home, "alias"));
   for (const client of clients) {
@@ -43,36 +43,34 @@ if (args.includes("--json")) {
   };
 }
 
-test("registers this checkout and installs every catalog plugin on both clients", (t) => {
+test("registers this checkout and installs ostack on both clients", (t) => {
   const { status, stderr, changes, root } = fixture(t)();
   assert.equal(status, 0, stderr);
   assert.deepEqual(changes, [
     ["codex", "plugin", "marketplace", "add", root],
-    ["codex", "plugin", "add", "docs@odonckers-skills"],
-    ["codex", "plugin", "add", "example@odonckers-skills"],
+    ["codex", "plugin", "add", "ostack@ostack"],
     ["claude", "plugin", "marketplace", "add", root],
-    ["claude", "plugin", "install", "docs@odonckers-skills", "--scope", "user"],
-    ["claude", "plugin", "install", "example@odonckers-skills", "--scope", "user"],
+    ["claude", "plugin", "install", "ostack@ostack", "--scope", "user"],
   ]);
 });
 
-test("reuses the checkout through a symlink and updates only the selected plugin", (t) => {
-  const name = "odonckers-skills";
-  const { status, stderr, changes } = fixture(t)(["docs"], {
+test("reuses the checkout through a symlink and updates ostack", (t) => {
+  const name = "ostack";
+  const { status, stderr, changes } = fixture(t)(["ostack"], {
     codex: { marketplaces: [{ name, marketplaceSource: { sourceType: "local", source: "$HOME/alias" } }] },
     claude: [{ name, source: "directory", path: "$HOME/alias" }],
-    installed: [{ id: "docs@odonckers-skills", scope: "user", version: "0.1.0" }],
+    installed: [{ id: "ostack@ostack", scope: "user", version: "0.1.0" }],
   });
   assert.equal(status, 0, stderr);
   assert.deepEqual(changes, [
-    ["codex", "plugin", "add", "docs@odonckers-skills"],
-    ["claude", "plugin", "update", "docs@odonckers-skills", "--scope", "user"],
+    ["codex", "plugin", "add", "ostack@ostack"],
+    ["claude", "plugin", "update", "ostack@ostack", "--scope", "user"],
   ]);
 });
 
 test("rejects conflicting sources on either client before making changes", (t) => {
   const install = fixture(t);
-  const name = "odonckers-skills";
+  const name = "ostack";
   for (const replies of [
     { codex: { marketplaces: [{ name, root: "$HOME" }] } },
     { claude: [{ name, source: "github", repo: "odonckers/skills" }] },
@@ -86,7 +84,7 @@ test("rejects conflicting sources on either client before making changes", (t) =
 
 test("skips absent clients and surfaces failures from detected clients", (t) => {
   const install = fixture(t, ["claude"]);
-  assert.equal(install(["docs"]).status, 0);
+  assert.equal(install(["ostack"]).status, 0);
   assert.equal(install([], { claude: false }).status, 1);
   assert.match(install(["unknown"]).stderr, /Unknown plugin/);
   assert.match(fixture(t, [])().stderr, /PATH/);
