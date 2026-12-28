@@ -1,7 +1,7 @@
 {
-  "name": "ostack",
+  "name": "odonckers-skills",
   "interface": {
-    "displayName": "Owen's Stack"
+    "displayName": "Owen's Skills"
   },
   "plugins": [
     {

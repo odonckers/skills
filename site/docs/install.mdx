@@ -40,16 +40,16 @@ ostack --dry-run                          # print native commands without runnin
 
 | Harness | Manifest(s) | Native command |
 | --- | --- | --- |
-| **Claude Code** | `.claude-plugin/marketplace.json`, `plugins/ostack/.claude-plugin/plugin.json` | `claude plugin marketplace add odonckers/skills#stable && claude plugin install ostack@ostack --scope user` |
-| **Codex** | `.agents/plugins/marketplace.json`, `plugins/ostack/.codex-plugin/plugin.json` | `codex plugin marketplace add odonckers/skills --ref stable && codex plugin add ostack@ostack` |
+| **Claude Code** | `.claude-plugin/marketplace.json`, `plugins/ostack/.claude-plugin/plugin.json` | `claude plugin marketplace add odonckers/skills#stable && claude plugin install ostack@odonckers-skills --scope user` |
+| **Codex** | `.agents/plugins/marketplace.json`, `plugins/ostack/.codex-plugin/plugin.json` | `codex plugin marketplace add odonckers/skills --ref stable && codex plugin add ostack@odonckers-skills` |
 | **Antigravity** | `plugins/ostack/plugin.json` | `agy plugin install https://github.com/odonckers/skills/tree/stable/plugins/ostack` |
 | **OpenCode** | `plugins/ostack/package.json`, `plugins/ostack/index.js` | `opencode plugin add github:odonckers/skills#stable::path:plugins/ostack` |
 | **Gemini CLI** | `gemini-extension.json`, `plugins/ostack/gemini-extension.json` | `gemini extensions install https://github.com/odonckers/skills.git --ref stable` |
 | **Cursor** | `.cursor-plugin/marketplace.json`, `plugins/ostack/.cursor-plugin/plugin.json` | `ostack --harness cursor` (syncs `~/.cursor/skills/` + provides `.cursor-plugin/marketplace.json`) |
-| **GitHub Copilot CLI** | `.github/plugin/marketplace.json`, `plugins/ostack/.github/plugin/plugin.json` | `copilot plugin marketplace add odonckers/skills && copilot plugin install ostack@ostack` |
+| **GitHub Copilot CLI** | `.github/plugin/marketplace.json`, `plugins/ostack/.github/plugin/plugin.json` | `copilot plugin marketplace add odonckers/skills && copilot plugin install ostack@odonckers-skills` |
 | **Amp** | `plugins/ostack/skills/` | `amp skill add https://github.com/odonckers/skills/tree/stable/plugins/ostack/skills --global` |
 | **Pi** | `plugins/ostack/package.json` (`pi.skills`) | `ostack --harness pi` (or `pi install ./plugins/ostack`) |
-| **OMP (Oh My Pi)** | `.claude-plugin/marketplace.json`, `plugins/ostack/package.json` | `omp plugin marketplace add odonckers/skills && omp plugin install ostack@ostack --scope user` |
+| **OMP (Oh My Pi)** | `.claude-plugin/marketplace.json`, `plugins/ostack/package.json` | `omp plugin marketplace add odonckers/skills && omp plugin install ostack@odonckers-skills --scope user` |
 
 ## Orchestrator mode
 
