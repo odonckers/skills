@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, mkdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,28 +24,17 @@ const ANTIGRAVITY_ORCHESTRATOR_TOOLS = [
   "ask_question",
   "run_workflow",
   "schedule",
-  "call_mcp_tool",
-  "list_resources",
-  "read_resource",
 ];
 
-const BUNDLED_ORCHESTRATOR_TOOLS = [
-  ...ANTIGRAVITY_ORCHESTRATOR_TOOLS,
-  "Read",
-  "Edit",
-  "Write",
-  "NotebookEdit",
-  "Bash",
-  "Glob",
-  "Grep",
-  "Agent",
-  "Task",
-  "Skill",
-  "TodoWrite",
-  "AskUserQuestion",
-  "WebFetch",
-  "WebSearch",
-];
+function stripAntigravityTools(agentMarkdown) {
+  const match = agentMarkdown.match(/^---\r?\n([\s\S]*?)\r?\n---(\r?\n[\s\S]*)$/);
+  if (!match) return agentMarkdown;
+  const frontmatter = match[1]
+    .split(/\r?\n/)
+    .filter((line) => !/^tools:\s*/.test(line))
+    .join("\n");
+  return `---\n${frontmatter}\n---${match[2]}`;
+}
 
 function tomlMultilineString(text) {
   const escaped = text.replaceAll("\\", "\\\\").replaceAll('"""', '\\"""');
@@ -62,7 +51,7 @@ export function renderOrchestratorTargets(instructions) {
       "mode: primary",
       "mainAgent: true",
       'color: "#f59e0b"',
-      `tools: [${BUNDLED_ORCHESTRATOR_TOOLS.join(", ")}]`,
+      `tools: [${ANTIGRAVITY_ORCHESTRATOR_TOOLS.join(", ")}]`,
       "---",
       "",
       body,
@@ -116,6 +105,18 @@ export function renderOrchestratorTargets(instructions) {
 export function syncOrchestrator({ root = pluginRoot, write = false } = {}) {
   const instructions = readFileSync(join(root, "orchestrator", "instructions.md"), "utf8");
   const targets = renderOrchestratorTargets(instructions);
+
+  const agentsDir = join(root, "agents");
+  if (existsSync(agentsDir)) {
+    for (const file of readdirSync(agentsDir).filter((f) => f.endsWith(".md")).sort()) {
+      const content =
+        file === "orchestrator.md"
+          ? targets["agents/orchestrator.md"]
+          : readFileSync(join(agentsDir, file), "utf8");
+      targets[`.claude-plugin/agents/${file}`] = stripAntigravityTools(content);
+    }
+  }
+
   const stale = [];
 
   for (const [relPath, expected] of Object.entries(targets)) {

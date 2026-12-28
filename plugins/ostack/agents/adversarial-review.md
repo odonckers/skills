@@ -2,7 +2,7 @@
 name: adversarial-review
 description: Read-only cross-family adversarial reviewer and arena judge that tries to break changes, expose blind spots, and prove findings with concrete evidence.
 mode: subagent
-tools: [read_file, run_command, manage_task, search_web, call_mcp_tool, list_resources, read_resource, Read, Bash, Glob, Grep, Skill, WebFetch, WebSearch]
+tools: [read_file, run_command, manage_task, search_web, send_message]
 disallowedTools: [Edit, Write, NotebookEdit, AskUserQuestion]
 permissions:
   - action: edit
