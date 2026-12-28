@@ -1,43 +1,56 @@
 ---
 title: Marketplace and releases
-description: How odonckers/skills manages catalog.json, syncs Claude Code and Codex manifests, and publishes tested versioned releases to the stable branch automatically.
+description: How odonckers/skills generates native manifests for 10 coding harnesses from catalog.json and publishes tested versioned releases to stable, npm, and Homebrew.
 sidebar:
   label: Marketplace & releases
   order: 4
 ---
 
-`odonckers/skills` maintains one source of truth for plugins and skills on `main`, and automatically publishes tested, versioned releases to the `stable` branch.
+`odonckers/skills` maintains one source of truth for **ostack** (*Owen's Stack*) on `main`, and automatically publishes tested, versioned releases to the `stable` branch, npm (`@odonckers/ostack`), and Homebrew (`odonckers/homebrew-tap`).
 
 ## Catalog and generated manifests
 
-Plugin metadata lives in `catalog.json` at the repository root:
+Marketplace metadata lives in `catalog.json` at the repository root:
 
 ```json catalog.json
 {
-  "name": "odonckers-skills",
-  "displayName": "Owen's Skills",
+  "name": "ostack",
+  "displayName": "Owen's Stack",
   "version": "1.0.0",
+  "repo": "odonckers/skills",
+  "homepage": "https://github.com/odonckers/skills",
   "owner": {
     "name": "Owen Donckers",
     "url": "https://github.com/odonckers"
   },
   "plugins": {
-    "docs": "Plan, audit and restructure documentation with the information-architecture skill.",
-    "ostack": "Multi-harness adaptation of Lauren Tan's pstack engineering skills, playbooks, principles, and coordinator/sub-agent workflow for Claude, Codex, Antigravity, and OpenCode."
+    "ostack": "Multi-harness engineering workflow, playbooks, principles, and coordinator/sub-agent system for Claude, Codex, Antigravity, OpenCode, Gemini CLI, Cursor, Copilot CLI, Amp, Pi, and OMP."
   }
 }
 ```
 
-Running `node scripts/catalog.mjs --write` generates and syncs the marketplace and plugin manifests for both Claude Code (`.claude-plugin/`) and Codex (`.codex-plugin/`). Keep `catalog.json`'s version untouched on `main` — the release workflow sets the released version on `stable`.
+Running `node scripts/catalog.mjs --write` generates and syncs all native marketplace and plugin manifests from `catalog.json`:
+
+- **Claude Code**: `.claude-plugin/marketplace.json`, `plugins/ostack/.claude-plugin/plugin.json`
+- **Codex**: `.agents/plugins/marketplace.json`, `plugins/ostack/.codex-plugin/plugin.json`
+- **Antigravity**: `plugins/ostack/plugin.json`
+- **OpenCode / Pi / OMP**: `plugins/ostack/package.json`
+- **Gemini CLI**: `gemini-extension.json`, `plugins/ostack/gemini-extension.json`
+- **Cursor**: `.cursor-plugin/marketplace.json`, `plugins/ostack/.cursor-plugin/plugin.json`
+- **GitHub Copilot CLI**: `.github/plugin/marketplace.json`, `plugins/ostack/.github/plugin/plugin.json`
+- **CLI version**: `cli/package.json`
+
+Keep `catalog.json`'s version untouched on `main` — the release workflow sets the released version on `stable`.
 
 ## Local checks
 
 ```bash
 node scripts/catalog.mjs
+npm --prefix cli run build
 node --test test/*.test.mjs
 ```
 
-CI runs `catalog.mjs`, `@0xff-ai/ael check`, `claude plugin validate .`, and the full Node test suite with `TEST_SKILLS_CLIENTS=1` and `TEST_RELEASE=1`.
+CI runs `catalog.mjs`, builds the `ostack` CLI bundle, runs `@0xff-ai/ael check`, `claude plugin validate .`, and the full Node test suite with `TEST_SKILLS_CLIENTS=1` and `TEST_RELEASE=1`.
 
 ## Automatic releases
 
@@ -45,7 +58,7 @@ Every push to `main` triggers the **Release** GitHub Actions workflow:
 
 1. Runs both CI and [odonckers/conventions](https://github.com/odonckers/conventions) checks.
 2. Uses `git-cliff` over Conventional Commits since the previous release to compute the next semantic version (breaking changes bump major, `feat` bumps minor, other changes bump patch).
-3. Generates versioned manifests for both clients, validates them, and pushes the `stable` branch and version tag together.
-4. Publishes GitHub Release notes without ever writing back to `main`.
+3. Generates versioned manifests for all harnesses, validates them, and pushes the `stable` branch and `vX.Y.Z` tag together with GitHub Release notes.
+4. Builds and uploads `ostack-vX.Y.Z.tar.gz`, publishes `@odonckers/ostack` to npm via OIDC trusted publishing, and updates `Formula/ostack.rb` in `odonckers/homebrew-tap` via `scripts/formula.mjs`.
 
 Treat `stable` as generated output and always branch new work from `main`.

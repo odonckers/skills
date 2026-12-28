@@ -1,4 +1,4 @@
-# ostack
+# ostack (Owen's Stack)
 
 Multi-harness engineering workflow plugin and native installer for **Claude Code**, **Codex**, **Antigravity**, **OpenCode**, **Gemini CLI**, **Cursor**, **GitHub Copilot CLI**, **Amp**, **Pi**, and **OMP (Oh My Pi)**.
 

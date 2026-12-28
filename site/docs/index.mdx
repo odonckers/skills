@@ -1,36 +1,47 @@
 ---
-title: Owen's Skills
-description: Reusable agent skills, playbooks, engineering principles, and multi-harness plugins distributed through the odonckers-skills marketplace for Claude Code, Codex, Antigravity, and OpenCode.
+title: ostack (Owen's Stack)
+description: Owen's Stack (ostack) — reusable engineering skills, playbooks, principles, coordinator mode, and native multi-harness plugins for Claude Code, Codex, Antigravity, OpenCode, Gemini CLI, Cursor, Copilot CLI, Amp, Pi, and OMP.
 sidebar:
   label: Introduction
   order: 0
 ---
 
-`odonckers/skills` ships reusable agent skills and plugins for **Claude Code**, **Codex**, **Antigravity**, and **OpenCode** from one repository. Claude Code and Codex consume the same skill files via the `odonckers-skills` marketplace, OpenCode loads `ostack` as a V2 server plugin, and `ostack`'s `coordinator` mode installs across all four harnesses from a single source of truth.
+**ostack** (*Owen's Stack*) is a multi-harness engineering workflow plugin and native installer hosted at [`odonckers/skills`](https://github.com/odonckers/skills). It packages **60 skills**, **22 playbooks**, **24 engineering principles**, a single-source-of-truth **`coordinator` mode**, and **7 delegated sub-agent roles** with native marketplace/plugin manifests for **10 coding harnesses**.
 
-## Choose your path
+## Quick install
+
+Run the interactive `ostack` picker via Node.js (22+) or Homebrew. It detects which harnesses are on your `PATH`, lets you select targets, and runs each harness's native marketplace/plugin install command:
+
+<Tabs param="cli-install">
+  <Tab title="Node.js (npx)">
+    ```bash
+    npx @odonckers/ostack
+    ```
+  </Tab>
+  <Tab title="Homebrew">
+    ```bash
+    brew install odonckers/tap/ostack
+    ostack
+    ```
+  </Tab>
+</Tabs>
+
+## Explore Owen's Stack
 
 <CardGroup cols={2}>
-  <Card title="Install skills" href="/install" icon="download">
-    Add the marketplace in Claude Code or Codex, load `ostack` in OpenCode, or install `coordinator` mode across all four harnesses.
+  <Card title="Install ostack" href="/install" icon="download">
+    Use the `ostack` CLI picker or run native marketplace/plugin install commands for any of the 10 supported harnesses.
   </Card>
-  <Card title="ostack" href="/ostack" icon="layers">
-    Started from Lauren Tan's `pstack` and adapted for Claude, Codex, Antigravity, and OpenCode: 60 skills, `coordinator` mode, 7 sub-agent roles, 22 playbooks, and 24 principles.
+  <Card title="Overview & architecture" href="/ostack" icon="layers">
+    How `ostack` evolved from Lauren Tan's `pstack` into a multi-harness stack with 60 skills, `coordinator` mode, and Rex tabs.
   </Card>
-  <Card title="docs plugin" href="/docs-plugin" icon="book-open">
-    Plan, audit, and restructure project documentation with the `information-architecture` skill and scripts.
+  <Card title="Agents, playbooks & principles" href="/ostack/agents" icon="users">
+    7 delegated roles (`explore`, `worker`, `specialist`, `general`, `adversarial-review`, `ui`, `comment-sicko`), 22 playbooks, and 24 principles.
   </Card>
   <Card title="Marketplace & releases" href="/marketplace" icon="git-branch">
-    Understand `catalog.json`, how `main` publishes to `stable`, and how client manifests stay in sync.
+    How `catalog.json` generates native manifests for every harness and publishes versioned releases to `stable`, npm, and Homebrew.
   </Card>
 </CardGroup>
-
-## Available plugins
-
-| Plugin | Targets | What it includes |
-| --- | --- | --- |
-| [`ostack`](/ostack) | Claude Code, Codex, Antigravity, OpenCode | Multi-harness adaptation of Lauren Tan's [`pstack`](https://github.com/cursor/plugins/tree/main/pstack): single-source-of-truth `coordinator` mode, 7 sub-agent roles (`explore`, `worker`, `specialist`, `general`, `adversarial-review`, `ui`, `comment-sicko`) via Rex tabs or native sub-agents, 60 skills, 22 playbooks, and 24 principles. |
-| [`docs`](/docs-plugin) | Claude Code, Codex, any agent | [`information-architecture`](/docs-plugin/information-architecture) skill, reference checklists, and zero-dependency Node.js scripts (`inventory.mjs`, `move.mjs`). |
 
 :::note
 Repository-wide conventions and the separate `owen-mode` skill live in [odonckers/conventions](https://github.com/odonckers/conventions).
