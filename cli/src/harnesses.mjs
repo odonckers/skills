@@ -79,7 +79,7 @@ function isSymlink(path) {
   }
 }
 
-function ensureRemoteCache(ctx) {
+async function ensureRemoteCache(ctx) {
   const cacheDir = join(ctx.home, ".cache", "ostack", "repo");
   const repoUrl = `https://github.com/${ctx.repo}.git`;
   if (ctx.dryRun) {
@@ -87,11 +87,11 @@ function ensureRemoteCache(ctx) {
     return cacheDir;
   }
   if (existsSync(join(cacheDir, ".git"))) {
-    ctx.exec("git", ["-C", cacheDir, "fetch", "--depth", "1", "origin", ctx.ref]);
-    ctx.exec("git", ["-C", cacheDir, "reset", "--hard", "FETCH_HEAD"]);
+    await ctx.exec("git", ["-C", cacheDir, "fetch", "--depth", "1", "origin", ctx.ref]);
+    await ctx.exec("git", ["-C", cacheDir, "reset", "--hard", "FETCH_HEAD"]);
   } else {
     mkdirSync(join(ctx.home, ".cache", "ostack"), { recursive: true });
-    ctx.exec("git", ["clone", "--depth", "1", "--branch", ctx.ref, repoUrl, cacheDir]);
+    await ctx.exec("git", ["clone", "--depth", "1", "--branch", ctx.ref, repoUrl, cacheDir]);
   }
   return cacheDir;
 }
@@ -102,13 +102,13 @@ export const HARNESSES = [
     name: "Claude Code",
     hint: "claude plugin marketplace",
     detect: (ctx) => commandExists("claude", ctx.env.PATH),
-    install: (ctx) => {
+    install: async (ctx) => {
       const source = ctx.localRoot ? ctx.localRoot : `${ctx.repo}#${ctx.ref}`;
       let registered = false;
       let installedList = [];
 
       if (!ctx.dryRun) {
-        const list = ctx.exec("claude", ["plugin", "marketplace", "list", "--json"], { json: true }) || [];
+        const list = (await ctx.exec("claude", ["plugin", "marketplace", "list", "--json"], { json: true })) || [];
         const matches = list.filter((m) => m.name === MARKETPLACE_NAME);
         if (ctx.localRoot) {
           checkLocalConflict("claude", matches, (m) => m.source === "directory" && m.path, ctx.localRoot);
@@ -116,19 +116,19 @@ export const HARNESSES = [
         registered = matches.length > 0;
         if (!registered && !ctx.localRoot) {
           for (const stale of list.filter((m) => m.name !== MARKETPLACE_NAME && matchesRemoteRepo(m, ctx.repo))) {
-            ctx.exec("claude", ["plugin", "marketplace", "remove", stale.name]);
+            await ctx.exec("claude", ["plugin", "marketplace", "remove", stale.name]);
           }
         }
-        installedList = ctx.exec("claude", ["plugin", "list", "--json"], { json: true }) || [];
+        installedList = (await ctx.exec("claude", ["plugin", "list", "--json"], { json: true })) || [];
       }
 
       if (!registered) {
-        ctx.exec("claude", ["plugin", "marketplace", "add", source]);
+        await ctx.exec("claude", ["plugin", "marketplace", "add", source]);
       } else if (!ctx.localRoot) {
-        ctx.exec("claude", ["plugin", "marketplace", "update", MARKETPLACE_NAME]);
+        await ctx.exec("claude", ["plugin", "marketplace", "update", MARKETPLACE_NAME]);
       }
       const alreadyInstalled = installedList.some((p) => p.id === PLUGIN_ID && p.scope === "user");
-      ctx.exec("claude", ["plugin", alreadyInstalled ? "update" : "install", PLUGIN_ID, "--scope", "user"]);
+      await ctx.exec("claude", ["plugin", alreadyInstalled ? "update" : "install", PLUGIN_ID, "--scope", "user"]);
     },
   },
   {
@@ -136,10 +136,10 @@ export const HARNESSES = [
     name: "Codex",
     hint: "codex plugin marketplace",
     detect: (ctx) => commandExists("codex", ctx.env.PATH),
-    install: (ctx) => {
+    install: async (ctx) => {
       let registered = false;
       if (!ctx.dryRun) {
-        const list = ctx.exec("codex", ["plugin", "marketplace", "list", "--json"], { json: true }) || {};
+        const list = (await ctx.exec("codex", ["plugin", "marketplace", "list", "--json"], { json: true })) || {};
         const marketplaces = list.marketplaces || [];
         const matches = marketplaces.filter((m) => m.name === MARKETPLACE_NAME);
         if (ctx.localRoot) {
@@ -156,7 +156,7 @@ export const HARNESSES = [
           for (const stale of marketplaces.filter(
             (m) => m.name !== MARKETPLACE_NAME && matchesRemoteRepo({ source: m.marketplaceSource?.source }, ctx.repo),
           )) {
-            ctx.exec("codex", ["plugin", "marketplace", "remove", stale.name]);
+            await ctx.exec("codex", ["plugin", "marketplace", "remove", stale.name]);
           }
         }
       }
@@ -165,11 +165,11 @@ export const HARNESSES = [
         const addArgs = ctx.localRoot
           ? ["plugin", "marketplace", "add", ctx.localRoot]
           : ["plugin", "marketplace", "add", ctx.repo, "--ref", ctx.ref];
-        ctx.exec("codex", addArgs);
+        await ctx.exec("codex", addArgs);
       } else if (!ctx.localRoot) {
-        ctx.exec("codex", ["plugin", "marketplace", "upgrade", MARKETPLACE_NAME]);
+        await ctx.exec("codex", ["plugin", "marketplace", "upgrade", MARKETPLACE_NAME]);
       }
-      ctx.exec("codex", ["plugin", "add", PLUGIN_ID]);
+      await ctx.exec("codex", ["plugin", "add", PLUGIN_ID]);
     },
   },
   {
@@ -177,11 +177,11 @@ export const HARNESSES = [
     name: "Antigravity",
     hint: "agy plugin install",
     detect: (ctx) => commandExists("agy", ctx.env.PATH),
-    install: (ctx) => {
+    install: async (ctx) => {
       const target = ctx.localRoot
         ? join(ctx.localRoot, "plugins", PLUGIN_NAME)
         : `https://github.com/${ctx.repo}/tree/${ctx.ref}/plugins/${PLUGIN_NAME}`;
-      ctx.exec("agy", ["plugin", "install", target]);
+      await ctx.exec("agy", ["plugin", "install", target]);
     },
   },
   {
@@ -189,11 +189,11 @@ export const HARNESSES = [
     name: "OpenCode",
     hint: "opencode plugin add",
     detect: (ctx) => commandExists("opencode", ctx.env.PATH),
-    install: (ctx) => {
+    install: async (ctx) => {
       const target = ctx.localRoot
         ? join(ctx.localRoot, "plugins", PLUGIN_NAME)
         : `github:${ctx.repo}#${ctx.ref}::path:plugins/${PLUGIN_NAME}`;
-      ctx.exec("opencode", ["plugin", "add", target]);
+      await ctx.exec("opencode", ["plugin", "add", target]);
     },
   },
   {
@@ -201,11 +201,11 @@ export const HARNESSES = [
     name: "Gemini CLI",
     hint: "gemini extensions install",
     detect: (ctx) => commandExists("gemini", ctx.env.PATH),
-    install: (ctx) => {
+    install: async (ctx) => {
       if (ctx.localRoot) {
-        ctx.exec("gemini", ["extensions", "install", "--path", join(ctx.localRoot, "plugins", PLUGIN_NAME)]);
+        await ctx.exec("gemini", ["extensions", "install", "--path", join(ctx.localRoot, "plugins", PLUGIN_NAME)]);
       } else {
-        ctx.exec("gemini", ["extensions", "install", `https://github.com/${ctx.repo}.git`, "--ref", ctx.ref]);
+        await ctx.exec("gemini", ["extensions", "install", `https://github.com/${ctx.repo}.git`, "--ref", ctx.ref]);
       }
     },
   },
@@ -217,8 +217,8 @@ export const HARNESSES = [
       commandExists("cursor", ctx.env.PATH) ||
       commandExists("cursor-agent", ctx.env.PATH) ||
       existsSync(join(ctx.home, ".cursor")),
-    install: (ctx) => {
-      const repoRoot = ctx.localRoot || ensureRemoteCache(ctx);
+    install: async (ctx) => {
+      const repoRoot = ctx.localRoot || (await ensureRemoteCache(ctx));
       const sourceSkills = join(repoRoot, "plugins", PLUGIN_NAME, "skills");
       const targetSkills = join(ctx.home, ".cursor", "skills");
       ctx.record(["sync-skills", sourceSkills, targetSkills]);
@@ -232,10 +232,10 @@ export const HARNESSES = [
     name: "GitHub Copilot CLI",
     hint: "copilot plugin marketplace",
     detect: (ctx) => commandExists("copilot", ctx.env.PATH),
-    install: (ctx) => {
+    install: async (ctx) => {
       const source = ctx.localRoot ? ctx.localRoot : ctx.repo;
-      ctx.exec("copilot", ["plugin", "marketplace", "add", source]);
-      ctx.exec("copilot", ["plugin", "install", PLUGIN_ID]);
+      await ctx.exec("copilot", ["plugin", "marketplace", "add", source]);
+      await ctx.exec("copilot", ["plugin", "install", PLUGIN_ID]);
     },
   },
   {
@@ -243,11 +243,11 @@ export const HARNESSES = [
     name: "Amp",
     hint: "amp skill add --global",
     detect: (ctx) => commandExists("amp", ctx.env.PATH),
-    install: (ctx) => {
+    install: async (ctx) => {
       const target = ctx.localRoot
         ? join(ctx.localRoot, "plugins", PLUGIN_NAME, "skills")
         : `https://github.com/${ctx.repo}/tree/${ctx.ref}/plugins/${PLUGIN_NAME}/skills`;
-      ctx.exec("amp", ["skill", "add", target, "--global"]);
+      await ctx.exec("amp", ["skill", "add", target, "--global"]);
     },
   },
   {
@@ -255,9 +255,9 @@ export const HARNESSES = [
     name: "Pi",
     hint: "pi install",
     detect: (ctx) => commandExists("pi", ctx.env.PATH),
-    install: (ctx) => {
-      const repoRoot = ctx.localRoot || ensureRemoteCache(ctx);
-      ctx.exec("pi", ["install", join(repoRoot, "plugins", PLUGIN_NAME)]);
+    install: async (ctx) => {
+      const repoRoot = ctx.localRoot || (await ensureRemoteCache(ctx));
+      await ctx.exec("pi", ["install", join(repoRoot, "plugins", PLUGIN_NAME)]);
     },
   },
   {
@@ -265,10 +265,10 @@ export const HARNESSES = [
     name: "OMP (Oh My Pi)",
     hint: "omp plugin marketplace",
     detect: (ctx) => commandExists("omp", ctx.env.PATH),
-    install: (ctx) => {
+    install: async (ctx) => {
       const source = ctx.localRoot ? ctx.localRoot : ctx.repo;
-      ctx.exec("omp", ["plugin", "marketplace", "add", source]);
-      ctx.exec("omp", ["plugin", "install", PLUGIN_ID, "--scope", "user"]);
+      await ctx.exec("omp", ["plugin", "marketplace", "add", source]);
+      await ctx.exec("omp", ["plugin", "install", PLUGIN_ID, "--scope", "user"]);
     },
   },
 ];
