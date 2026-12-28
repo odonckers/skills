@@ -1,0 +1,37 @@
+---
+title: Owen's Skills
+description: Reusable agent skills, playbooks, engineering principles, and multi-harness plugins distributed through the odonckers-skills marketplace for Claude Code, Codex, Antigravity, and OpenCode.
+sidebar:
+  label: Introduction
+  order: 0
+---
+
+`odonckers/skills` ships reusable agent skills and plugins for **Claude Code**, **Codex**, **Antigravity**, and **OpenCode** from one repository. Claude Code and Codex consume the same skill files via the `odonckers-skills` marketplace, OpenCode loads `ostack` as a V2 server plugin, and `ostack`'s `coordinator` mode installs across all four harnesses from a single source of truth.
+
+## Choose your path
+
+<CardGroup cols={2}>
+  <Card title="Install skills" href="/install" icon="download">
+    Add the marketplace in Claude Code or Codex, load `ostack` in OpenCode, or install `coordinator` mode across all four harnesses.
+  </Card>
+  <Card title="ostack" href="/ostack" icon="layers">
+    Started from Lauren Tan's `pstack` and adapted for Claude, Codex, Antigravity, and OpenCode: 60 skills, `coordinator` mode, 7 sub-agent roles, 22 playbooks, and 24 principles.
+  </Card>
+  <Card title="docs plugin" href="/docs-plugin" icon="book-open">
+    Plan, audit, and restructure project documentation with the `information-architecture` skill and scripts.
+  </Card>
+  <Card title="Marketplace & releases" href="/marketplace" icon="git-branch">
+    Understand `catalog.json`, how `main` publishes to `stable`, and how client manifests stay in sync.
+  </Card>
+</CardGroup>
+
+## Available plugins
+
+| Plugin | Targets | What it includes |
+| --- | --- | --- |
+| [`ostack`](/ostack) | Claude Code, Codex, Antigravity, OpenCode | Multi-harness adaptation of Lauren Tan's [`pstack`](https://github.com/cursor/plugins/tree/main/pstack): single-source-of-truth `coordinator` mode, 7 sub-agent roles (`explore`, `worker`, `specialist`, `general`, `adversarial-review`, `ui`, `comment-sicko`) via Rex tabs or native sub-agents, 60 skills, 22 playbooks, and 24 principles. |
+| [`docs`](/docs-plugin) | Claude Code, Codex, any agent | [`information-architecture`](/docs-plugin/information-architecture) skill, reference checklists, and zero-dependency Node.js scripts (`inventory.mjs`, `move.mjs`). |
+
+:::note
+Repository-wide conventions and the separate `owen-mode` skill live in [odonckers/conventions](https://github.com/odonckers/conventions).
+:::

@@ -1,0 +1,57 @@
+---
+title: Playbooks
+description: Complete reference for all 22 playbooks in ostack-mode/playbooks/ and how coordinator automatically selects and executes them for bugs, features, PRs, and autopilot runs.
+sidebar:
+  label: Playbooks
+---
+
+`ostack-mode` includes **22 playbooks** under `plugins/ostack/skills/ostack-mode/playbooks/`. You rarely need to name a playbook explicitly: describe your goal and done check in `coordinator`, and it matches the task to the right playbook, copies the steps into `todowrite`, and executes them in order.
+
+When a task is large, cross-cutting, unattended, or does not fit any single playbook, `coordinator` routes to [`figure-it-out`](/ostack/skills#core--setup).
+
+## Investigation & forensics
+
+| Playbook | File | Use when |
+| --- | --- | --- |
+| Investigation | `investigation.md` | Answering an open question or diagnosing a symptom before making code changes. |
+| Bug fix | `bug-fix.md` | Reproducing a bug first, tracing the root cause, fixing it, and proving the fix. |
+| Perf issue | `perf-issue.md` | Tracing a slow operation, fixing the measured limiter, and reporting vetted before/after numbers. |
+| Hillclimb | `hillclimb.md` | Iteratively optimizing a measurable metric with guarded experiments. |
+| Runtime forensics | `runtime-forensics.md` | Diagnosing live runtime failures, crashes, deadlocks, or unexpected process state. |
+| Trace forensics | `trace-forensics.md` | Analyzing execution traces, spans, or logs to isolate a root cause. |
+
+## Building & design
+
+| Playbook | File | Use when |
+| --- | --- | --- |
+| Feature | `feature.md` | Designing, implementing, and verifying a new user-facing or internal capability. |
+| Refactoring | `refactoring.md` | Restructuring code with zero behavior change, verified against before/after output. |
+| Prototype | `prototype.md` | Settling an open design or interaction fork by building competing runnable prototypes. |
+| Visual parity | `visual-parity.md` | Matching a target UI or visual reference with screenshot/browser verification. |
+| Multi-phase plan | `multi-phase-plan.md` | Breaking large work into ordered, verifiable phases or stacked PRs ("plan this across phases"). |
+
+## Shipping & pull requests
+
+| Playbook | File | Use when |
+| --- | --- | --- |
+| Opening a PR | `opening-a-pr.md` | Organizing small ordered commits, running pre-review checks, and writing evidence-backed PR descriptions ("open a PR"). |
+| Babysit | `babysit.md` | Watching CI, triaging bot/human review comments, and driving a PR to green ("babysit this PR"). |
+| Shipping | `shipping.md` | Landing a verified green PR or stack safely ("land this stack"). |
+
+## Autonomous runs & session management
+
+| Playbook | File | Use when |
+| --- | --- | --- |
+| Autonomous run | `autonomous-run.md` | Running unattended until explicit checks pass with a decision log ("run until done", "I'm going to bed"). |
+| Autopilot-full | `autopilot-full.md` | Draining a queue of independent tasks end-to-end ("full autopilot on this queue"). |
+| Autopilot-stack | `autopilot-stack.md` | Executing a dependent stack of changes sequentially without breaking downstream units. |
+| Session pickup | `session-pickup.md` | Taking over an in-flight branch, reading the decision log, and continuing without redoing finished work ("pick up where X left off"). |
+| Pause safely | `pause-safely.md` | Stopping mid-task in a clean, resumable state with clear handoff notes ("pause cleanly"). |
+| Worktree cleanup | `worktree-cleanup.md` | Auditing git worktrees with `worktree-audit.sh`, protecting dirty/active worktrees, and reclaiming disk space ("clean up worktrees"). |
+
+## Skill authoring & evaluation
+
+| Playbook | File | Use when |
+| --- | --- | --- |
+| Authoring a skill | `authoring-a-skill.md` | Designing, writing, and validating a new agent skill ("write a skill for X"). |
+| Eval | `eval.md` | Measuring whether a skill or prompt edit actually improves agent behavior ("eval this skill change"). |

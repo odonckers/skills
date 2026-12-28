@@ -1,0 +1,49 @@
+---
+title: ostack
+description: Multi-harness engineering workflow started from Lauren Tan's pstack and modified for Claude Code, Codex, Antigravity, and OpenCode with 60 skills, coordinator mode, and Rex tabs.
+sidebar:
+  label: Overview
+---
+
+`ostack` is a multi-harness engineering workflow plugin for **Claude Code**, **Codex**, **Antigravity**, and **OpenCode**. It bundles a single-source-of-truth **`coordinator` mode**, **7 delegated sub-agent roles**, **60 skills**, **22 playbooks**, and **24 engineering principles**.
+
+## Origin: started from Lauren Tan's `pstack`
+
+`ostack` started from **Lauren Tan's Cursor plugin [`pstack`](https://github.com/cursor/plugins/tree/main/pstack)** (MIT License, commit `3f7f415a493a0d5d42c8a178469f0146e8e7f6a1`). All upstream copyright notices and MIT license terms are preserved in `plugins/ostack/LICENSE` and `plugins/ostack/NOTICE.md`.
+
+From that starting point, we modified and rebuilt the runtime layer so the workflow is no longer tied to Cursor:
+
+- **Replaced Cursor-specific primitives** (`Task`, `AskQuestion`, `TodoWrite`, `/loop`, `generalPurpose`, `poteto-agent`, `~/.cursor/rules/pstack-models.mdc`, `.cursor/skills/`, Cursor transcripts, and Cursor cloud agents) with harness-agnostic workflows across Claude Code, Codex, Antigravity, and OpenCode.
+- **Replaced `/poteto-mode` Custom Mode** with a single-source-of-truth `coordinator` mode (`plugins/ostack/coordinator/instructions.md`) compiled for all four harnesses via `sync-coordinator.mjs`, alongside `ostack-mode`, `ostack-help`, and `setup-ostack`.
+- **Mapped delegation to seven roles** (`explore`, `worker`, `specialist`, `general`, `adversarial-review`, `ui`, `comment-sicko`) launched in named **Rex tabs** when Rex is available — with per-role harness and model overrides via `OSTACK_<ROLE>_HARNESS` and `OSTACK_<ROLE>_MODEL` — or native sub-agents when Rex is not available.
+- **Bundled multi-client packaging**: ships an OpenCode V2 server plugin (`plugins/ostack/index.js`) alongside Claude Code and Codex plugin manifests with zero external runtime dependencies.
+
+## Explore `ostack`
+
+<CardGroup cols={2}>
+  <Card title="Install & configure" href="/ostack/install" icon="download">
+    Install `coordinator` mode across Claude, Codex, Antigravity, and OpenCode, and configure Rex mode env vars.
+  </Card>
+  <Card title="Agents & Rex tabs" href="/ostack/agents" icon="users">
+    How `coordinator` orchestrates 7 sub-agent roles across Rex tabs or native sub-agent fallback.
+  </Card>
+  <Card title="Skills (36 workflow)" href="/ostack/skills" icon="sparkles">
+    Reference for every bundled workflow skill, from `architect` and `arena` to `interrogate` and `statechart`.
+  </Card>
+  <Card title="Playbooks (22)" href="/ostack/playbooks" icon="list-checks">
+    Task playbooks selected automatically by `coordinator` for bugs, features, forensics, PRs, and autopilot runs.
+  </Card>
+  <Card title="Principles (24)" href="/ostack/principles" icon="shield-check">
+    Load-on-demand `principle-*` rules covering architecture, verification, delegation, and first-principles design.
+  </Card>
+  <Card title="Prompting & recipes" href="/ostack/recipes" icon="terminal">
+    How to word prompts for `coordinator`, concrete starter recipes, and troubleshooting.
+  </Card>
+</CardGroup>
+
+## Core guarantees
+
+- **Single source of truth for `coordinator`**: All four harness coordinator configs are generated from `plugins/ostack/coordinator/instructions.md` and checked in CI so they never drift.
+- **True cross-family diversity**: By default in Rex mode, `explore`/`worker`/`specialist`/`comment-sicko` run on Claude, `general`/`adversarial-review` run on Codex, and `ui` runs on Antigravity — so `interrogate` and `arena` compare genuinely different model families.
+- **Fail fast in Rex mode**: When Rex is active and a role's harness or CLI is misconfigured, preflight fails loudly instead of silently falling back to a single harness.
+- **Runtime proof over self-report**: Work ends with real command output, live verification, or a repo-local `verify-<app>` skill rather than "it compiles."

@@ -1,0 +1,13 @@
+{
+  "name": "odonckers-skills-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "blume dev",
+    "build": "blume build",
+    "preview": "blume preview"
+  },
+  "dependencies": {
+    "blume": "latest"
+  }
+}
