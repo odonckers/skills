@@ -25,10 +25,10 @@ Each delegated role has one variable pair: `OSTACK_<ROLE>_HARNESS` and `OSTACK_<
 
 ### 1. Check installed harnesses and Rex
 
-Check whether `rex` is on `PATH` and verify every configured role resolves to an installed harness CLI:
+Check whether `rex` is available (always run `rex whoami --json` outside the sandbox in sandboxed harnesses) and verify every configured role resolves to an installed harness CLI:
 
 ```sh
-command -v rex && rex whoami --json || echo "rex: unavailable (will use native fallback mode)"
+rex whoami --json
 for role in explore worker specialist general adversarial-review ui comment-sicko; do
   node <ostack-dir>/scripts/run-role.mjs --check --role "$role"
 done

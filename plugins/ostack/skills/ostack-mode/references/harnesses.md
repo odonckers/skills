@@ -4,15 +4,17 @@ This is the single reference for launching `ostack` sub-agents (in Rex mode or n
 
 ## 1. Detect sub-agent mode once at run start
 
-Run this check once at the beginning of an orchestrator run:
+Run this standalone command once at the beginning of an orchestrator run (no `&&`, pipes, or `$(...)` wrappers):
 
 ```sh
-command -v rex >/dev/null 2>&1 && rex whoami --json >/dev/null 2>&1
+rex whoami --json
 ```
 
-Announce the chosen mode in one line before delegating:
+In a sandboxed harness (such as Antigravity), Rex's binary (`~/Library/Application Support/com.superlogical.rex/...`) and Unix socket (`~/Library/Application Support/rex/server.sock`) live outside the default sandbox, so always run `rex` commands outside the sandbox (`BypassSandbox: true`). Do not fall back to native sub-agents because of a sandbox error.
 
-- **Rex mode** (`rex` on `PATH` and `rex whoami --json` succeeds with a live session):
+Save `session_id`, `window_id`, and `block_id` from the JSON response. Announce the chosen mode in one line before delegating:
+
+- **Rex mode** (`rex whoami --json` succeeds with a live session):
   Choose the Rex layout from `OSTACK_REX_LAYOUT` (`floating` by default, or `tabs`; fail fast on any other value):
   - `floating` (default): `Sub-agent mode: Rex floating panes (session <session_id>, window <window_id>).`
   - `tabs`: `Sub-agent mode: Rex tabs (session <session_id>).`
@@ -77,69 +79,37 @@ node "<ostack-dir>/scripts/run-role.mjs" --check --role "<role>"
 
 If this exits non-zero, stop immediately and surface the error. Never fall back to native sub-agents.
 
+### Sandboxed harnesses (Antigravity)
+
+In a sandboxed harness, `rex` always runs outside the sandbox (`BypassSandbox: true`):
+
+- Keep preparation steps (reading `OSTACK_*` env vars, writing prompt files, and running `run-role.mjs --check`) inside the sandbox.
+- Run every `rex` invocation directly with `BypassSandbox: true` as its own standalone command with literal IDs (`<block_id>`, `<window_id>`, `<layer_id>`) and literal JSON payloads — no `&&`, `;`, pipes, `$VAR` expansions, or `$(...)` command substitutions — so "always allow" prefix-matching (`rex api call`, `rex wait`, `rex capture`, etc.) works without re-prompting.
+
 ### Launch a sub-agent (`floating` layout — default)
 
-Capture the orchestrator's starting tab once at run start:
+Use `<window_id>` and `<block_id>` captured from `rex whoami --json` at run start. Read any session-scoped `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and `OSTACK_<ROLE>_EFFORT` env vars in a sandboxed step first (pass `{}` for `env` when none are set).
+
+Name every floating pane `<role>: <short-task>`, attach it to `<window_id>` with `focus: false` and `exit.on_completion: false`, then minimize it immediately using the `layer_id` and `block_ids[0]` from the response:
 
 ```sh
-parent_window=$(rex whoami --json | jq -er '.window_id')
+rex api call -s <orchestrator_block_id> session.new_layer '{"window_id":"<window_id>","bounds":[0.12,0.12,0.76,0.72],"focus":false,"layout":{"block":{"flavor":"com.superlogical.terminal.shell","label":"<role>: <short-task>","options":{"cwd":"<workdir>","command":["node","<ostack-dir>/scripts/run-role.mjs","--role","<role>","--prompt-file","<prompt-file>","--result-file","<result-file>","--workdir","<workdir>"],"env":{},"exit":{"on_completion":false}}}}}'
 ```
 
-Name every floating pane `<role>: <short-task>`, attach it to `$parent_window` with `focus: false` and `exit.on_completion: false`, minimize it immediately, and record its `layer_id` and `block_id`:
+Minimize the created layer right away:
 
 ```sh
-env_json=$(node -e 'const o = {}; for (const k of process.argv.slice(1)) if (process.env[k]) o[k] = process.env[k]; console.log(JSON.stringify(o));' \
-  "OSTACK_<ROLE>_HARNESS" "OSTACK_<ROLE>_MODEL" "OSTACK_<ROLE>_EFFORT")
-
-payload=$(jq -nc \
-  --arg window_id "$parent_window" \
-  --arg label "<role>: <short-task>" \
-  --arg cwd "$WORKDIR" \
-  --arg script "<ostack-dir>/scripts/run-role.mjs" \
-  --arg role "<role>" \
-  --arg prompt_file "$PROMPT_FILE" \
-  --arg result_file "$RESULT_FILE" \
-  --argjson env "$env_json" \
-  '{
-    window_id: $window_id,
-    bounds: [0.12, 0.12, 0.76, 0.72],
-    focus: false,
-    layout: {
-      block: {
-        flavor: "com.superlogical.terminal.shell",
-        label: $label,
-        options: {
-          cwd: $cwd,
-          command: ["node", $script, "--role", $role, "--prompt-file", $prompt_file, "--result-file", $result_file, "--workdir", $cwd],
-          env: $env,
-          exit: { on_completion: false }
-        }
-      }
-    }
-  }')
-
-created=$(rex api call -s "$REX_BLOCK" session.new_layer "$payload")
-layer_id=$(printf '%s' "$created" | jq -er '.layer_id')
-block_id=$(printf '%s' "$created" | jq -er '.block_ids[0]')
-rex api call -s "$REX_BLOCK" session.set_layer_state "$(jq -nc --arg l "$layer_id" '{layer_id:$l,state:"minimized"}')"
+rex api call -s <orchestrator_block_id> session.set_layer_state '{"layer_id":"<layer_id>","state":"minimized"}'
 ```
 
-Passing the `env_json` map forwards session-scoped `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, and `OSTACK_<ROLE>_EFFORT` overrides into the floating pane (and is `{}` when unset).
+Include any non-empty `OSTACK_<ROLE>_HARNESS`, `OSTACK_<ROLE>_MODEL`, or `OSTACK_<ROLE>_EFFORT` entries inside the `"env":{...}` object so session-scoped overrides forward into the floating pane.
 
 ### Launch a sub-agent (`tabs` layout — `OSTACK_REX_LAYOUT=tabs`)
 
-Name every tab `<role>: <short-task>` and record its `window_id` and `block_id`:
+Name every tab `<role>: <short-task>` and record `window_id` and `block_ids[0]` from the JSON response:
 
 ```sh
-created=$(rex window new "<role>: <short-task>" -c "$WORKDIR" --focus=false --keep-open --json \
-  --env "OSTACK_<ROLE>_HARNESS" --env "OSTACK_<ROLE>_MODEL" --env "OSTACK_<ROLE>_EFFORT" -- \
-  node "<ostack-dir>/scripts/run-role.mjs" \
-    --role "<role>" \
-    --prompt-file "$PROMPT_FILE" \
-    --result-file "$RESULT_FILE" \
-    --workdir "$WORKDIR")
-window_id=$(printf '%s' "$created" | jq -er '.window_id')
-block_id=$(printf '%s' "$created" | jq -er '.block_ids[0]')
+rex window new "<role>: <short-task>" -c "<workdir>" --focus=false --keep-open --json --env OSTACK_<ROLE>_HARNESS --env OSTACK_<ROLE>_MODEL --env OSTACK_<ROLE>_EFFORT -- node "<ostack-dir>/scripts/run-role.mjs" --role "<role>" --prompt-file "<prompt-file>" --result-file "<result-file>" --workdir "<workdir>"
 ```
 
 ### Track open panes or tabs
@@ -156,19 +126,19 @@ rex window ls --json         # tabs (OSTACK_REX_LAYOUT=tabs)
 Wait for a sub-agent's command to exit (returns the child exit status):
 
 ```sh
-rex wait "$block_id" --for 15m --json
+rex wait <block_id> --for 15m --json
 ```
 
 Check process status without blocking:
 
 ```sh
-rex block call -b "$block_id" process
+rex block call -b <block_id> process
 ```
 
 Read terminal scrollback for live progress or failure diagnostics:
 
 ```sh
-rex capture -b "$block_id" --trim --unwrap
+rex capture -b <block_id> --trim --unwrap
 ```
 
 ### Result handoff
@@ -180,11 +150,11 @@ Pass `<result-file>` in every sub-agent brief and instruct the sub-agent to writ
 - **Close immediately when done:** Once you have read `<result-file>` and expect no follow-up on that sub-agent, close its surface right away:
   - In `floating` layout (never `rex window close`, which would close the orchestrator's tab):
     ```sh
-    rex api call -s "$REX_BLOCK" session.close_layer "$(jq -nc --arg l "$layer_id" '{layer_id:$l}')"
+    rex api call -s <orchestrator_block_id> session.close_layer '{"layer_id":"<layer_id>"}'
     ```
   - In `tabs` layout:
     ```sh
-    rex window close "$window_id"
+    rex window close <window_id>
     ```
 - **Keep open only for expected follow-ups:** Only leave a floating pane or tab open while you plan to send follow-up work to it.
 - **Always close remaining surfaces at run end:** Before finishing, failing, or canceling a run, iterate every tracked `layer_id` (or `window_id`) still marked open and close it. Verify no `ostack` floating layers or tabs remain with `rex session inspect --json` / `rex window ls --json`.

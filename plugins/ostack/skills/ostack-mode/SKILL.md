@@ -80,7 +80,7 @@ Read the leaf `SKILL.md` (`../principle-<name>/SKILL.md`) in full for any princi
 
 ## Sub-agents
 
-The `orchestrator` owns the playbook, the checklist, and every sub-agent launch. Detect Rex once at the start of a run (`command -v rex && rex whoami --json`), announce the mode in one line, and follow [`references/harnesses.md`](references/harnesses.md) for all launch commands, tab controls, and native fallbacks.
+The `orchestrator` owns the playbook, the checklist, and every sub-agent launch. Detect Rex once at the start of a run (`rex whoami --json`, always outside the sandbox in sandboxed harnesses), announce the mode in one line, and follow [`references/harnesses.md`](references/harnesses.md) for all launch commands, tab controls, and native fallbacks.
 
 | Role | Env vars (Rex mode) | Purpose |
 | --- | --- | --- |
