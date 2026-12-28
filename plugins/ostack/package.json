@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "OpenCode-native adaptation of Lauren Tan's pstack engineering skills, playbooks, principles, and coordinator/subagent workflow.",
+  "description": "Multi-harness adaptation of Lauren Tan's pstack engineering skills, playbooks, principles, and coordinator/sub-agent workflow for Claude, Codex, Antigravity, and OpenCode.",
   "license": "MIT",
   "exports": {
     ".": "./index.js",
