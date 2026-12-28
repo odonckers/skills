@@ -32,8 +32,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
-          registry-url: 'https://registry.npmjs.org'
+          node-version: 24
       - run: npm install --global git-cliff@2.14.2
       - name: Publish versioned marketplace and GitHub Release
         env:
