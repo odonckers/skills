@@ -8,6 +8,6 @@
     "preview": "blume preview"
   },
   "dependencies": {
-    "blume": "latest"
+    "blume": "^2.3.2"
   }
 }
