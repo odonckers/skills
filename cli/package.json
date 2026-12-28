@@ -1,6 +1,6 @@
 {
   "name": "@odonckers/ostack",
-  "version": "1.0.0",
+  "version": "2.6.1",
   "description": "Interactive native installer for ostack across Claude Code, Codex, Antigravity, OpenCode, Gemini CLI, Cursor, Copilot CLI, Amp, Pi, and OMP.",
   "type": "module",
   "license": "MIT",
